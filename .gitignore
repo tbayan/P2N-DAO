@@ -1,2 +1,10 @@
 venv/
 .env
+paper/
+reviews_major_revision.md
+AI_words_avoid_to_use.md
+# node / hardhat build artifacts
+node_modules/
+deployment/node_modules/
+deployment/cache/
+deployment/artifacts/
