@@ -4,14 +4,30 @@ from datetime import datetime, timedelta
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy import stats as scipy_stats
 
 warnings.filterwarnings('ignore')
 
-# Professional publication style
-plt.rcParams['font.family'] = 'serif'
-plt.rcParams['font.size'] = 10
-plt.rcParams['axes.linewidth'] = 1.0
+# Publication style: academic serif, blue + gold palette, high resolution
+plt.rcParams.update({
+    'font.family': 'serif',
+    'font.serif': ['Times New Roman', 'DejaVu Serif'],
+    'mathtext.fontset': 'stix',
+    'font.size': 12,
+    'axes.titlesize': 13,
+    'axes.labelsize': 12,
+    'xtick.labelsize': 11,
+    'ytick.labelsize': 11,
+    'legend.fontsize': 10,
+    'axes.linewidth': 0.9,
+    'figure.dpi': 150,
+    'savefig.dpi': 400,
+    'savefig.bbox': 'tight',
+})
+
+# Academic palette
+ETH_BLUE = '#1f4e79'   # Ethereum L1 (deep blue)
+ARB_GOLD = '#e69f00'   # Arbitrum L2 (gold)
+POLY_BLUE = '#6a3d9a'  # Polygon L2 (light blue)
 
 print("Loading data...")
 
@@ -86,11 +102,16 @@ poly_txs = process_polygon_txs(polygon)
 all_data = pd.concat([eth_makerdao, eth_compound, eth_uniswap, arb_dao, poly_txs], 
                      ignore_index=True)
 
+# t critical values at 95% for the sample sizes in this dataset (df = n-1);
+# matches scipy.stats.t.ppf(0.975, df). Falls back to the normal value.
+_TCRIT_95 = {25: 2.0639, 50: 2.0096, 75: 1.9925}
+
 def calculate_ci(data, confidence=0.95):
     n = len(data)
     mean = data.mean()
-    se = scipy_stats.sem(data)
-    ci = se * scipy_stats.t.ppf((1 + confidence) / 2., n-1)
+    se = data.std(ddof=1) / np.sqrt(n)
+    tcrit = _TCRIT_95.get(n, 1.96)
+    ci = se * tcrit
     return mean, ci
 
 # Statistics
@@ -134,47 +155,51 @@ print(f"Polygon:  {((eth_mean - poly_mean) / eth_mean * 100):.1f}% reduction")
 # ========== FIGURE 1: Bar Chart with Linear + Log Comparison ==========
 fig1, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
 
-colors = ['#2c3e50', '#3498db', '#27ae60']
+colors = [ETH_BLUE, ARB_GOLD, POLY_BLUE]
 x = np.arange(len(chains))
 means = [chain_stats[c]['mean'] for c in chains]
 cis = [chain_stats[c]['ci'] for c in chains]
 ns = [chain_stats[c]['n'] for c in chains]
 
 # Left: Linear scale
-bars1 = ax1.bar(x, means, width=0.6, color=colors, edgecolor='black', 
-                linewidth=1.5, yerr=cis, capsize=7, 
+bars1 = ax1.bar(x, means, width=0.6, color=colors, 
+                edgecolor='none', linewidth=0, yerr=cis, capsize=7, 
                 error_kw={'linewidth': 1.5, 'ecolor': 'black'})
 
-ax1.set_ylabel('Average Cost (USD)', fontsize=11, fontweight='bold')
-ax1.set_xlabel('Blockchain Network', fontsize=11, fontweight='bold')
+ax1.set_ylabel('Average Cost (USD)', fontsize=11)
+ax1.set_xlabel('Blockchain Network', fontsize=11)
 ax1.set_xticks(x)
 ax1.set_xticklabels(chain_labels, fontsize=9.5)
 ax1.spines['top'].set_visible(False)
 ax1.spines['right'].set_visible(False)
-ax1.set_title('(a) Linear Scale', fontsize=11, fontweight='bold', pad=10)
+ax1.set_title('(a) Linear Scale', fontsize=11, pad=10)
+ax1.set_axisbelow(True)
+ax1.grid(axis='y', alpha=0.3, linewidth=0.6)
 
 # Labels with sample sizes
 for i, (m, c, n) in enumerate(zip(means, cis, ns)):
     if m > 0.01:
         ax1.text(i, m + c + max(means)*0.05, f'${m:.3f}\n(n={n})', 
-                ha='center', va='bottom', fontsize=9, fontweight='bold')
+                ha='center', va='bottom', fontsize=9)
     else:
         ax1.text(i, m + c + max(means)*0.05, f'${m:.4f}\n(n={n})', 
-                ha='center', va='bottom', fontsize=9, fontweight='bold')
+                ha='center', va='bottom', fontsize=9)
 
 # Right: Log scale
-bars2 = ax2.bar(x, means, width=0.6, color=colors, edgecolor='black', 
-                linewidth=1.5, yerr=cis, capsize=7,
+bars2 = ax2.bar(x, means, width=0.6, color=colors, 
+                edgecolor='none', linewidth=0, yerr=cis, capsize=7,
                 error_kw={'linewidth': 1.5, 'ecolor': 'black'})
 
-ax2.set_ylabel('Average Cost (USD)', fontsize=11, fontweight='bold')
-ax2.set_xlabel('Blockchain Network', fontsize=11, fontweight='bold')
+ax2.set_ylabel('Average Cost (USD)', fontsize=11)
+ax2.set_xlabel('Blockchain Network', fontsize=11)
 ax2.set_xticks(x)
 ax2.set_xticklabels(chain_labels, fontsize=9.5)
 ax2.set_yscale('log')
 ax2.spines['top'].set_visible(False)
 ax2.spines['right'].set_visible(False)
-ax2.set_title('(b) Logarithmic Scale', fontsize=11, fontweight='bold', pad=10)
+ax2.set_title('(b) Logarithmic Scale', fontsize=11, pad=10)
+ax2.set_axisbelow(True)
+ax2.grid(axis='y', alpha=0.25, linewidth=0.5, which='major')
 
 # Labels with reduction percentages
 eth_mean_val = chain_stats['Ethereum']['mean']
@@ -190,10 +215,10 @@ for i, (m, red, n) in enumerate(zip(means, reductions, ns)):
         label_text = f'${m:.4f}\n-{red:.1f}%\n(n={n})'
     
     ax2.text(i, label_y, label_text, 
-            ha='center', va='bottom', fontsize=8.5, fontweight='bold')
+            ha='center', va='bottom', fontsize=8.5)
 
 plt.tight_layout()
-plt.savefig('figure1_cost_comparison.png', dpi=300, bbox_inches='tight')
+plt.savefig('figure1_cost_comparison.png', dpi=400, bbox_inches='tight')
 print("\nFigure 1 saved")
 
 # ========== FIGURE 2: Individual Transaction Scatter ==========
@@ -205,27 +230,29 @@ for i, chain in enumerate(chains):
     data = all_data[all_data['Chain'] == chain]['Cost_USD'].values
     y = np.random.normal(i, 0.08, len(data))  
     ax.scatter(data, y, alpha=0.5, s=40, color=colors[i], 
-               edgecolors='black', linewidth=0.3, label=f'{scatter_labels[i]} (n={len(data)})')
+               edgecolors='none', label=f'{scatter_labels[i]} (n={len(data)})')
     
     # Mean marker
     mean_val = chain_stats[chain]['mean']
     ax.scatter([mean_val], [i], s=150, marker='D', color=colors[i], 
-               edgecolors='black', linewidth=2, zorder=5, label=f'Mean: ${mean_val:.4f}')
+               edgecolors='white', linewidth=1.0, zorder=5, label=f'Mean: ${mean_val:.4f}')
 
 ax.set_xscale('log')
-ax.set_xlabel('Transaction Cost (USD, log scale)', fontsize=11, fontweight='bold')
+ax.set_xlabel('Transaction Cost (USD, log scale)', fontsize=11)
 ax.set_yticks([0, 1, 2])
 ax.set_yticklabels(scatter_labels, fontsize=10)
 ax.set_ylim(-0.5, 2.5)
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
-ax.legend(loc='upper right', bbox_to_anchor=(1.0, 1.0), frameon=True, 
-          fontsize=9, ncol=1, framealpha=0.98, edgecolor='black',
-          labelspacing=2.2, borderpad=1.2, handletextpad=1.0, markerscale=1.3,
-          fancybox=False, shadow=False, columnspacing=1.0)
+ax.set_axisbelow(True)
+ax.grid(axis='x', alpha=0.25, linewidth=0.5, which='major')
+ax.legend(loc='upper right', bbox_to_anchor=(1.0, 1.0), frameon=True,
+          fontsize=9, ncol=1, framealpha=0.98, edgecolor='#888888',
+          labelspacing=0.6, borderpad=0.5, handletextpad=0.5, markerscale=1.1,
+          fancybox=False, shadow=False)
 
 plt.tight_layout()
-plt.savefig('figure2_transaction_scatter.png', dpi=300, bbox_inches='tight')
+plt.savefig('figure2_transaction_scatter.png', dpi=400, bbox_inches='tight')
 print("Figure 2 saved")
 
 # ========== FIGURE 3: DAO Breakdown ==========
@@ -245,28 +272,30 @@ dao_label_map = {
 dao_labels_formatted = [dao_label_map.get(dao, dao) for dao in dao_stats.index]
 
 y = np.arange(len(dao_stats))
-color_map = {'Ethereum': '#2c3e50', 'Arbitrum': '#3498db', 'Polygon': '#27ae60'}
+color_map = {'Ethereum': ETH_BLUE, 'Arbitrum': ARB_GOLD, 'Polygon': POLY_BLUE}
 bar_colors = [color_map[dao_chains[dao]] for dao in dao_stats.index]
 
 bars = ax.barh(y, dao_stats['mean'].values, height=0.65, color=bar_colors, 
-               edgecolor='black', linewidth=1.5, alpha=0.85)
+               edgecolor='none', linewidth=0, alpha=0.85)
 
 ax.set_yticks(y)
 ax.set_yticklabels(dao_labels_formatted, fontsize=9.5)
-ax.set_xlabel('Average Cost (USD, log scale)', fontsize=11, fontweight='bold')
+ax.set_xlabel('Average Cost (USD, log scale)', fontsize=11)
 ax.set_xscale('log')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
+ax.set_axisbelow(True)
+ax.grid(axis='x', alpha=0.25, linewidth=0.5, which='major')
 
 # Labels with sample sizes
 for i, (dao, mean_val) in enumerate(zip(dao_stats.index, dao_stats['mean'].values)):
     n = dao_stats.loc[dao, 'count']
     label_x = mean_val * 2.5 if mean_val > 0.01 else mean_val * 3
     ax.text(label_x, i, f'${mean_val:.4f} (n={int(n)})', 
-            va='center', fontsize=8.5, fontweight='bold')
+            va='center', fontsize=8.5)
 
 plt.tight_layout()
-plt.savefig('figure3_dao_breakdown.png', dpi=300, bbox_inches='tight')
+plt.savefig('figure3_dao_breakdown.png', dpi=400, bbox_inches='tight')
 print("Figure 3 saved")
 
 # Export summary

@@ -26,20 +26,16 @@ The source is verified, so the exact deployed code is readable on
 [BaseScan](https://basescan.org/address/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD#code)
 and on [Sourcify](https://repo.sourcify.dev/8453/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD).
 The two NFT contracts are deployed by the `PnRDAO` constructor; their addresses
-are returned by the `authNFT()` and `privNFT()` getters. Full details are in
-[deployment/DEPLOYMENTS.md](deployment/DEPLOYMENTS.md).
+are returned by the `authNFT()` and `privNFT()` getters. The contracts were
+compiled with Solidity 0.8.19, optimizer on (200 runs), and OpenZeppelin 4.9.6.
 
 ## Repository layout
 
 ```
 pnr_dao.sol            Main contract (PnRDAO + the two NFT contracts)
-deployment/            Deployment and verification artifacts
-  PnRDAO_remix.sol       Remix-ready source (OpenZeppelin imports pinned to 4.9.6)
-  PnRDAO_flattened.sol   Flattened single file used for BaseScan verification
-  DEPLOYMENTS.md         Live addresses, compiler settings, explorer links
-  DEPLOY_BASE_REMIX.md   Step-by-step deploy and on-chain activity guide
-On-Chain Data/         Governance dataset (150 transactions) + addresses collected
-Analysis/              Python scripts that build the cost figures
+On-Chain Data/         Governance dataset: 150 transactions from existing DAOs,
+                       plus the 22 live transactions from our Base deployment
+Analysis/              Python scripts for the cost figures, incl. the live Base costs
 paper/            LaTeX source of the paper
 Links.md               Deployment links
 ```
@@ -68,13 +64,13 @@ unoptimized bytecode exceeds the 24,576-byte contract size limit.
 Using Remix:
 
 1. Open [remix.ethereum.org](https://remix.ethereum.org) and paste
-   [deployment/PnRDAO_remix.sol](deployment/PnRDAO_remix.sol) (its imports are
-   already pinned to `@openzeppelin/contracts@4.9.6`).
+   [pnr_dao.sol](pnr_dao.sol) (its imports are pinned to `@openzeppelin/contracts@4.9.6`).
 2. Compile with Solidity 0.8.19, optimizer enabled (200 runs).
 3. Deploy the **PnRDAO** contract (its constructor deploys the two NFT contracts).
 
-The full deploy, verification, and on-chain activity walkthrough is in
-[deployment/DEPLOY_BASE_REMIX.md](deployment/DEPLOY_BASE_REMIX.md).
+The 22 live governance transactions from our own Base deployment are recorded in
+`On-Chain Data/PnR_DAO_Base_Transactions.csv`, and `Analysis/base_live_costs.py`
+reproduces the per-operation cost table from them.
 
 ### Basic usage
 
