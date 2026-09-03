@@ -1,0 +1,13 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "forge-out"
+libs = ["node_modules"]
+optimizer = true
+optimizer_runs = 200
+solc_version = "0.8.19"
+evm_version = "cancun"
+fs_permissions = [{ access = "read-write", path = "./out" }]
+remappings = ["@openzeppelin/contracts@4.9.6/=node_modules/@openzeppelin/contracts/"]
+gas_limit = "18446744073709551615"
+memory_limit = 1073741824

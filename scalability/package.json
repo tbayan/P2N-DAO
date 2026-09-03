@@ -1,0 +1,6 @@
+{
+  "name": "pnr-dao-scalability",
+  "private": true,
+  "description": "Gas scaling harness for the PnR DAO contracts",
+  "dependencies": { "@openzeppelin/contracts": "4.9.6" }
+}
