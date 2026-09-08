@@ -9,3 +9,8 @@ deployment/node_modules/
 deployment/cache/
 deployment/artifacts/
 paper_old_backup_30.08.2026/
+# Foundry scaling harness build output
+scalability/forge-out/
+scalability/out/*.csv
+scalability/cache/
+scalability/node_modules/

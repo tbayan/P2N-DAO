@@ -256,7 +256,7 @@ plt.savefig('figure2_transaction_scatter.png', dpi=400, bbox_inches='tight')
 print("Figure 2 saved")
 
 # ========== FIGURE 3: DAO Breakdown ==========
-fig3, ax = plt.subplots(figsize=(9, 5))
+fig3, ax = plt.subplots(figsize=(6.5, 2.5))
 
 dao_stats = all_data.groupby('DAO')['Cost_USD'].agg(['mean', 'median', 'count']).sort_values('mean')
 dao_chains = all_data.groupby('DAO')['Chain'].first().loc[dao_stats.index]
@@ -279,8 +279,8 @@ bars = ax.barh(y, dao_stats['mean'].values, height=0.65, color=bar_colors,
                edgecolor='none', linewidth=0, alpha=0.85)
 
 ax.set_yticks(y)
-ax.set_yticklabels(dao_labels_formatted, fontsize=9.5)
-ax.set_xlabel('Average Cost (USD, log scale)', fontsize=11)
+ax.set_yticklabels(dao_labels_formatted, fontsize=8.5)
+ax.set_xlabel('Average cost (USD, log scale)', fontsize=9.5)
 ax.set_xscale('log')
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
@@ -291,11 +291,11 @@ ax.grid(axis='x', alpha=0.25, linewidth=0.5, which='major')
 for i, (dao, mean_val) in enumerate(zip(dao_stats.index, dao_stats['mean'].values)):
     n = dao_stats.loc[dao, 'count']
     label_x = mean_val * 2.5 if mean_val > 0.01 else mean_val * 3
-    ax.text(label_x, i, f'${mean_val:.4f} (n={int(n)})', 
-            va='center', fontsize=8.5)
+    ax.text(label_x, i, f'${mean_val:.4f} (n={int(n)})',
+            va='center', fontsize=7.6)
 
 plt.tight_layout()
-plt.savefig('figure3_dao_breakdown.png', dpi=400, bbox_inches='tight')
+plt.savefig('figure3_dao_breakdown.png', dpi=600, bbox_inches='tight')
 print("Figure 3 saved")
 
 # Export summary
