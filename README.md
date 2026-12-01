@@ -1,118 +1,142 @@
-# A Privacy-Preserving DAO Model Using NFT Authentication for the Punishment not Reward Blockchain Architecture
+# PnR DAO: contracts, data and analysis
 
-Smart contract and empirical data for the Punishment not Reward (PnR) DAO model.
-The contracts are deployed and source-verified on **Base mainnet**, and the
-repository holds the governance dataset and analysis behind the paper.
+Research artefact for *A Privacy-Preserving DAO Model Using NFT Authentication
+for the Punishment not Reward Blockchain Architecture* (Bayan and Banach; journal
+preprint arXiv:2405.13156).
 
-## What this is
+The PnR DAO is a governance design in which cooperation rests on reputation and
+graduated sanctions rather than token rewards. A soulbound ERC-721 token, issued
+after identity verification, gives each verified address one vote; ERC-1155
+tokens record deals between members; and each member's identity is represented
+on-chain by a commitment that governance can vote to disclose.
 
-A DAO governance design that uses reputation-based deterrence instead of token
-rewards. The implementation covers:
-
-- A dual NFT framework that separates authentication from private interaction
-- Graduated punishment, from a warning through restriction to removal, with conditional identity disclosure on a passed vote
-- One-member-one-vote governance rather than token-weighted voting
-- An empirical cost study built from real governance transactions on Ethereum, Arbitrum, and Polygon
+This repository holds the deployed contract source, the on-chain data, the
+scripts that rebuild every table and figure in the paper from the chain, and a
+Foundry harness for gas measurements.
 
 ## Live deployment (Base mainnet, chain ID 8453)
 
 | Contract | Address |
 |---|---|
-| `PnRDAO` (governance) | [`0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD`](https://basescan.org/address/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD) |
+| `PnRDAO` (governance) | [`0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD`](https://basescan.org/address/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD#code) |
 | `AuthenticationNFT` (soulbound ERC-721) | [`0x6148F08e317Ee06a2Fac8dAc4232b6f715Df273f`](https://basescan.org/address/0x6148F08e317Ee06a2Fac8dAc4232b6f715Df273f) |
-| `PrivateInteractionNFT` (ERC-1155) | [`0x5D67a6F56c86a11fE83265bD5a94835551202262`](https://basescan.org/address/0x5D67a6F56c86a11fE83265bD5a94835551202262) |
+| `PrivateInteractionNFT` (ERC-1155 deal records) | [`0x5D67a6F56c86a11fE83265bD5a94835551202262`](https://basescan.org/address/0x5D67a6F56c86a11fE83265bD5a94835551202262) |
 
-The source is verified, so the exact deployed code is readable on
-[BaseScan](https://basescan.org/address/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD#code)
-and on [Sourcify](https://repo.sourcify.dev/8453/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD).
-The two NFT contracts are deployed by the `PnRDAO` constructor; their addresses
-are returned by the `authNFT()` and `privNFT()` getters. The contracts were
-compiled with Solidity 0.8.19, optimizer on (200 runs), and OpenZeppelin 4.9.6.
+The source is verified on BaseScan and on
+[Sourcify](https://repo.sourcify.dev/8453/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD)
+(exact match of runtime and creation bytecode) and is byte-identical to
+[`contracts/PnRDAO.sol`](contracts/PnRDAO.sol). Compiler: Solidity 0.8.19,
+optimiser on (200 runs), OpenZeppelin 4.9.6. The two token contracts are created
+by the `PnRDAO` constructor.
 
-## Repository layout
+Despite its name, `PrivateInteractionNFT` does not hide deal data: parties,
+amounts, descriptions and states are in public storage. What the design keeps
+off-chain is a member's real identity.
+
+## Layout
 
 ```
-pnr_dao.sol            Main contract (PnRDAO + the two NFT contracts)
-On-Chain Data/         Governance dataset: 150 transactions from existing DAOs,
-                       plus the 22 live transactions from our Base deployment
-Analysis/              Python scripts for the cost figures, incl. the live Base costs
-paper/            LaTeX source of the paper
-Links.md               Deployment links
+contracts/PnRDAO.sol          version 1, deployed and verified (PnRDAO, AuthenticationNFT, PrivateInteractionNFT)
+contracts/PnRDAOv2.sol        version 2, correcting D1-D8 below; tested, not yet deployed
+deployment/v1/                v1 addresses; script and log reproducing D1-D8 on a fork of Base
+deployment/v2/                runbook and scripts to deploy v2 and run its lifecycle on Base
+data/
+  baseline/                   100 governance votes of MakerDAO, Compound, Uniswap (Ethereum)
+                              and Arbitrum DAO (Arbitrum One): explorer exports, records rebuilt
+                              from receipts, per-DAO statistics; one Polygon block kept for provenance
+  base_live/                  the 22 PnR DAO transactions on Base, rebuilt from receipts
+                              (gas, L2 and L1 fees, paid and typical price), per-operation summary
+  base_fees/                  Base fee market sampled every second day, 14 Mar 2024 to 30 Nov 2026
+  prices/                     daily ETH and POL prices (Etherscan export; Coinbase Exchange candles)
+  scalability/                gas against DAO size, governor comparison, decision cost
+analysis/                     Python scripts (matplotlib, numpy; everything else is standard library)
+figures/                      every figure, as generated
+scalability/                  Foundry harness: scaling sweep and standard-governor comparison
 ```
 
-## Governance dataset
+## Reproducing the results
 
-The empirical analysis uses 150 governance transactions collected from established
-DAOs, with hashes that can be checked on the public explorers:
+Python 3.10 or later, `pip install -r requirements.txt`, then from `analysis/`:
 
-- MakerDAO: 25 transactions, $0.89 average per vote
-- Compound: 25 transactions, $0.33 average
-- Uniswap: 25 transactions, $0.15 average
-- Arbitrum DAO: 25 transactions, $0.0061 average
-- Polygon (general L2 transactions, used as an L2 cost baseline): 50 transactions, $0.0037 average
+| Script | Reads | Writes |
+|---|---|---|
+| `fetch_prices.py` | Coinbase Exchange public API | `data/prices/*_coinbase.csv` |
+| `baseline_costs.py [--refresh]` | explorer exports; receipts and blocks from public RPC | `data/baseline/baseline_transactions_enriched.csv`, `summary_statistics.csv`, `figures/figure1_cost_comparison.png` |
+| `base_live_costs.py` | 22 hashes; receipts, blocks, fee history, L1 fee oracle on Base | `data/base_live/base_live_transactions_enriched.csv`, `base_live_cost_summary.csv` |
+| `base_fee_history.py` | Base fee history and L1 fee oracle (about 20 minutes) | `data/base_fees/base_fee_samples.csv`, `data/base_live/pnr_cost_distribution.csv` |
+| `decision_cost.py` | harness output, fee samples | `data/scalability/decision_cost.csv` |
+| `plot_base_costs.py`, `plot_fee_history.py`, `plot_scalability.py`, `architecture_figure.py` | the CSVs above | `figures/` |
 
-The raw data is in [On-Chain Data/](On-Chain%20Data) and the analysis scripts are
-in [Analysis/](Analysis). ETH historical price reference:
-https://etherscan.io/chart/etherprice
+Each script that touches the network writes what it read under `data/`, so the
+tables and figures can be rebuilt offline from the committed files. Every
+transaction hash can be checked on Etherscan, Arbiscan or BaseScan.
 
-## Deploy it yourself
+For the gas harness see [`scalability/README.md`](scalability/README.md)
+(`forge test --match-test test_GasScaling`,
+`forge test --match-test test_GovernorBaseline`, and
+`forge test --match-contract PnRDAOv2Test` for version 2).
 
-The contract uses OpenZeppelin 4.x (`Counters`, `security/ReentrancyGuard`), so it
-needs OpenZeppelin 4.9.6, not 5.x. The optimizer must be on, otherwise the
-unoptimized bytecode exceeds the 24,576-byte contract size limit.
+## Data notes
 
-Using Remix:
+- **Baseline dates and prices (corrected December 2026).** An earlier version
+  of the baseline script dated the Ethereum votes from the explorer's relative
+  "Age" column against a fixed reference date (15 March 2024) and converted
+  Polygon fees at a fixed 1 USD per POL. The votes were in fact cast between
+  June 2024 and September 2025. The current script takes every date from the
+  block timestamp and prices every fee at the ETH or POL price of its own day;
+  all 150 fees agree with the explorer exports.
+- **Polygon.** `polygon_block_77712841_txs.csv` holds 50 general transactions
+  from a single Polygon PoS block. They are not governance votes and are not
+  used in the comparison.
+- **Live run.** The 22 transactions were sent on 22 June 2026 from three
+  wallets controlled by the authors. The fee "paid" includes a priority fee set
+  by the wallet; the "typical" fee prices the same gas at the block's base fee
+  plus its median priority fee. In that run the identity and privacy
+  commitments passed to `joinDAO` were placeholder values (each member's
+  address), not commitments to real identities.
 
-1. Open [remix.ethereum.org](https://remix.ethereum.org) and paste
-   [pnr_dao.sol](pnr_dao.sol) (its imports are pinned to `@openzeppelin/contracts@4.9.6`).
-2. Compile with Solidity 0.8.19, optimizer enabled (200 runs).
-3. Deploy the **PnRDAO** contract (its constructor deploys the two NFT contracts).
+## Known issues in the deployed contract
 
-The 22 live governance transactions from our own Base deployment are recorded in
-`On-Chain Data/PnR_DAO_Base_Transactions.csv`, and `Analysis/base_live_costs.py`
-reproduces the per-operation cost table from them.
+The contract is a research prototype and has not been audited. The following
+behaviours were reproduced against a local fork of Base mainnet (block
+64,633,276) and are described in the paper:
 
-### Basic usage
+1. Removal does not clear an address's verified status, so a removed member
+   can rejoin from the same address.
+2. A member can create a deal with itself and, by completing it, raise its own
+   reputation.
+3. The seller completes a deal and receives the payment without the buyer's
+   confirmation.
+4. There is no dispute resolution, refund or expiry function: the payment of a
+   disputed or abandoned deal stays locked.
+5. `executeProposal` does not check that a proposal exists, so a future
+   proposal identifier can be executed in advance and then never executed.
+6. The vote-triggered disclosure emits an event but receives and checks no
+   commitment opening; the owner-only `emergencyIdentityReveal` publishes a
+   string of the owner's choosing for any inactive address, without a vote.
+7. `_removeMember` scans the member list; since Base adopted the EIP-7825
+   per-transaction gas cap (16,777,216 gas, 28 May 2026), removing a member at
+   the end of the list cannot be executed once the DAO has more than 6,522
+   members.
+8. The membership token inherits a public `burn` function. A member who burns
+   its own token stays an active member, and every removal proposal against it
+   then reverts.
 
-```solidity
-// Owner verifies an identity (DKYC stand-in)
-pnrDAO.simulateDKYC(userAddress);
+`deployment/v1/fork_checks.sh` reproduces all eight. Version 2
+(`contracts/PnRDAOv2.sol`) corrects them; its test suite is
+`scalability/test/PnRDAOv2.t.sol`.
 
-// Member joins with identity and privacy commitments
-pnrDAO.joinDAO(identityCommitment, privacyCommitment);
-
-// Open a punishment proposal
-pnrDAO.createProposal(targetMember, "behaviour violation",
-                      ProposalType.REPUTATION_PENALTY,
-                      PunishmentSeverity.WARNING, evidenceRoot);
-
-// Vote (one member, one vote)
-pnrDAO.vote(proposalId, true, evidenceProof);
-
-// Create a private service deal (payable)
-pnrDAO.createPrivateDeal(seller, "service description", deadline,
-                         SERVICE_DEALS, privacyCommitment);
-```
-
-## Limitations
-
-This is a research prototype. DKYC is simulated by an owner-set flag rather than a
-production identity service, identity disclosure relies on that trusted role rather
-than an on-chain zero-knowledge opening, and votes are recorded in the clear. These
-are the points the paper is explicit about, and they mark where the design would
-need real identity and privacy infrastructure before production use.
+`simulateDKYC`, `batchPunishMembers` and `emergencyIdentityReveal` are
+owner-only, and votes are recorded in the clear.
 
 ## Citation
 
 ```bibtex
 @article{bayan2024privacy,
-  title={A Privacy-Preserving DAO Model Using NFT Authentication for the Punishment not Reward Blockchain Architecture},
-  author={Bayan, Talgar and Banach, Richard},
-  journal={arXiv preprint arXiv:2405.13156},
-  year={2024},
-  eprint={2405.13156},
-  archivePrefix={arXiv},
-  primaryClass={cs.CR},
-  doi={10.48550/arXiv.2405.13156}
+  title   = {A Privacy-Preserving DAO Model Using NFT Authentication for the Punishment not Reward Blockchain Architecture},
+  author  = {Bayan, Talgar and Banach, Richard},
+  journal = {arXiv preprint arXiv:2405.13156},
+  year    = {2024},
+  doi     = {10.48550/arXiv.2405.13156}
 }
 ```

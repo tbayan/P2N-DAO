@@ -1,0 +1,17 @@
+operation,state,tx_gas,execution_gas,calldata_bytes
+join,first member,325085,303509,36
+attest (verify identity),member 10,54073,32345,68
+join,member 10,290980,269404,36
+propose,removal with disclosure,191445,169197,228
+vote,first vote for,78750,57138,132
+vote,later vote for,61673,40061,132
+create deal,first deal,335027,312887,228
+mark delivered,,72056,50852,36
+confirm deal (buyer),,170498,149294,36
+initiate dispute,,116488,94720,132
+propose dispute resolution,,219982,198038,164
+claim payment (seller, buyer silent),,172766,151562,36
+refund expired deal,,64288,43084,36
+execute,removal with disclosure,172444,151240,36
+execute,dispute resolution (refund),75063,53859,36
+submit opening,,52933,30705,100

@@ -1,0 +1,18 @@
+# PnR DAO v1 on Base mainnet
+
+Version 1 (`contracts/PnRDAO.sol`) was deployed from Remix on 22 June 2026 and
+verified on BaseScan and Sourcify (exact match):
+
+| Contract | Address |
+|---|---|
+| `PnRDAO` | `0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD` |
+| `AuthenticationNFT` | `0x6148F08e317Ee06a2Fac8dAc4232b6f715Df273f` |
+| `PrivateInteractionNFT` | `0x5D67a6F56c86a11fE83265bD5a94835551202262` |
+
+Its 22 transactions are in `data/base_live/pnr_base_transactions.csv`.
+
+`fork_checks.sh` reproduces the defects D1–D8 listed in the main README against
+a local fork of Base mainnet at block 64,633,276, using the live contract and
+its state; nothing is sent to the real chain. `fork_checks.log` is the output
+of the run reported in the paper. Version 2 (`contracts/PnRDAOv2.sol`,
+`deployment/v2/`) corrects them.

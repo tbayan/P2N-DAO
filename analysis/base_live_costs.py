@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Per-transaction and per-operation cost of the PnR DAO on Base mainnet.
+
+Reads the transaction hashes in data/base_live/pnr_base_transactions.csv and,
+for each one, pulls the transaction, its receipt and its block from the Base
+RPC. Nothing is typed in by hand.
+
+The fee of an OP Stack transaction has two parts: L2 execution
+(gasUsed x effectiveGasPrice) and the L1 data fee (receipt field l1Fee).
+Both are included. The fee is priced at the ETH/USD close of the day.
+
+Two prices are reported for each transaction:
+  paid     what the transaction actually paid. The priority fee was chosen
+           by our wallet and was well above what the network required.
+  typical  the same gas at the block's base fee plus the median priority fee
+           of that block, plus the same L1 data fee: what an ordinary
+           transaction paid at that moment.
+
+The script also rebuilds each unsigned transaction and asks the GasPriceOracle
+predeploy, at the transaction's own block, what L1 fee it would charge.
+Agreement with the receipt validates the reconstruction that
+base_fee_history.py relies on to price the same transactions at other dates.
+
+Correction (R4): the previous version omitted l1Fee and priced ETH at a
+rounded 2,000 USD; ETH closed at 1,726.15 USD on 22 June 2026.
+
+Usage:  python3 analysis/base_live_costs.py         (version 1, the 22 transactions)
+        python3 analysis/base_live_costs.py --v2    (version 2, after deployment/v2 has run)
+"""
+import statistics as st
+
+from common import (BASE_GAS_PRICE_ORACLE, DATA, load_daily_prices, unsigned_eip1559,
+                    read_csv, rpc, utc, write_csv)
+
+SELECTORS = {
+    "0xf4df269d": "simulateDKYC", "0xd91dd4ae": "joinDAO", "0xbf6a5021": "createProposal",
+    "0x38e75765": "vote", "0x0d61b519": "executeProposal", "0x478030f4": "createPrivateDeal",
+    "0x377a3f12": "completeDeal", "0x1da10f6a": "initiateDealDispute",
+    "0x15038044": "batchPunishMembers", "0x7156e546": "emergencyIdentityReveal",
+    # version 2
+    "0x2174a942": "attest", "0x871c88de": "joinDAO", "0x77c3df06": "createDeal",
+    "0xeb826a5f": "markDelivered", "0x5cb442bb": "confirmDeal", "0xc63fdcc7": "claimPayment",
+    "0x1402b17a": "refundExpired", "0xdb34e86f": "proposeDisputeResolution",
+    "0x3bb7edf4": "submitOpening", "0xfada3a8a": "reportOpeningOverdue",
+}
+GET_L1_FEE = "0x49948e0e"  # getL1Fee(bytes)
+
+
+def abi_bytes_call(selector, payload):
+    n = len(payload)
+    padded = payload + b"\x00" * ((32 - n % 32) % 32)
+    return selector + (32).to_bytes(32, "big").hex() + n.to_bytes(32, "big").hex() + padded.hex()
+
+
+def hashes(v2):
+    """Version 1: the BaseScan export. Version 2: transactions.csv written by
+    deployment/v2/*.sh and copied to data/base_live/pnr_v2_transactions.csv."""
+    if v2:
+        return [(r["tx_hash"], r["label"]) for r in read_csv(DATA / "base_live" / "pnr_v2_transactions.csv")]
+    rows = sorted(read_csv(DATA / "base_live" / "pnr_base_transactions.csv"), key=lambda r: int(r["Blockno"]))
+    return [(r["Transaction Hash"], "") for r in rows]
+
+
+def main(v2=False):
+    eth = load_daily_prices("ETH")
+    rows = []
+    for h, label in hashes(v2):
+        tx = rpc("base", "eth_getTransactionByHash", [h])
+        rc = rpc("base", "eth_getTransactionReceipt", [h])
+        bn = int(rc["blockNumber"], 16)
+        blk = rpc("base", "eth_getBlockByNumber", [hex(bn), False])
+        fh = rpc("base", "eth_feeHistory", ["0x1", hex(bn), [50]])
+        base_fee = int(blk["baseFeePerGas"], 16)
+        tip50 = int(fh["reward"][0][0], 16)
+        gas, paid_price = int(rc["gasUsed"], 16), int(rc["effectiveGasPrice"], 16)
+        l1 = int(rc.get("l1Fee", "0x0"), 16)
+        raw = unsigned_eip1559(tx)
+        l1_pred = int(rpc("base", "eth_call", [{"to": BASE_GAS_PRICE_ORACLE,
+                                                "data": abi_bytes_call(GET_L1_FEE, raw)}, hex(bn)]), 16)
+        day = utc(int(blk["timestamp"], 16)).strftime("%Y-%m-%d")
+        px = eth[day]
+        paid = gas * paid_price + l1
+        typical = gas * (base_fee + tip50) + l1
+        rows.append({
+            "hash": h, "block": bn, "timestamp_utc": utc(int(blk["timestamp"], 16)).strftime("%Y-%m-%d %H:%M:%S"),
+            "operation": SELECTORS.get(tx["input"][:10], tx["input"][:10]), "label": label, "from": tx["from"],
+            "calldata_bytes": (len(tx["input"]) - 2) // 2, "unsigned_tx_bytes": len(raw),
+            "gas_used": gas, "paid_gas_price_gwei": f"{paid_price / 1e9:.6f}",
+            "block_base_fee_gwei": f"{base_fee / 1e9:.6f}", "block_median_tip_gwei": f"{tip50 / 1e9:.6f}",
+            "l2_fee_eth": f"{gas * paid_price / 1e18:.12f}", "l1_fee_eth": f"{l1 / 1e18:.12f}",
+            "l1_fee_predicted_eth": f"{l1_pred / 1e18:.12f}", "l1_share_of_paid": f"{l1 / paid:.5f}",
+            "paid_fee_eth": f"{paid / 1e18:.12f}", "eth_usd": px,
+            "paid_fee_usd": f"{paid / 1e18 * px:.6f}", "typical_fee_usd": f"{typical / 1e18 * px:.6f}",
+        })
+    prefix = "v2_" if v2 else "base_live_"
+    write_csv(DATA / "base_live" / f"{prefix}transactions_enriched.csv", rows)
+
+    ops = {}
+    for r in rows:
+        ops.setdefault(r["operation"], []).append(r)
+    summary = []
+    for op, g in sorted(ops.items(), key=lambda kv: st.median(int(r["gas_used"]) for r in kv[1])):
+        gas = [int(r["gas_used"]) for r in g]
+        paid = [float(r["paid_fee_usd"]) for r in g]
+        typ = [float(r["typical_fee_usd"]) for r in g]
+        summary.append({"operation": op, "n": len(g), "gas_min": min(gas), "gas_median": int(st.median(gas)),
+                        "gas_max": max(gas), "paid_usd_min": f"{min(paid):.4f}", "paid_usd_max": f"{max(paid):.4f}",
+                        "paid_usd_mean": f"{st.mean(paid):.4f}", "typical_usd_median": f"{st.median(typ):.4f}"})
+    write_csv(DATA / "base_live" / f"{prefix}cost_summary.csv", summary)
+
+    tot_paid = sum(float(r["paid_fee_usd"]) for r in rows)
+    tot_typ = sum(float(r["typical_fee_usd"]) for r in rows)
+    l1_err = max(abs(float(r["l1_fee_predicted_eth"]) - float(r["l1_fee_eth"])) / float(r["l1_fee_eth"]) for r in rows)
+    print(f"{'operation':<22}{'n':>3}{'gas min':>9}{'median':>9}{'max':>9}{'paid $ min-max':>20}{'typical $':>11}")
+    for s in summary:
+        print(f"{s['operation']:<22}{s['n']:>3}{s['gas_min']:>9,}{s['gas_median']:>9,}{s['gas_max']:>9,}"
+              f"{s['paid_usd_min']:>11}-{s['paid_usd_max']:<8}{s['typical_usd_median']:>11}")
+    print(f"total of {len(rows)} transactions: paid ${tot_paid:.4f}, at typical price ${tot_typ:.4f}")
+    print(f"L1 data fee share of paid fee: {min(float(r['l1_share_of_paid']) for r in rows):.4%} to "
+          f"{max(float(r['l1_share_of_paid']) for r in rows):.4%}; max deviation of predicted L1 fee from receipt: {l1_err:.3%}")
+
+
+if __name__ == "__main__":
+    import sys
+    main(v2="--v2" in sys.argv)

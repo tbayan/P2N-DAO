@@ -1,16 +1,30 @@
-venv/
-.env
+# ---------------------------------------------------------------
+# The public repository holds the research artefact only:
+# contracts, data, analysis scripts, figures, the gas harness.
+# ---------------------------------------------------------------
 paper/
-reviews_major_revision.md
-AI_words_avoid_to_use.md
-# node / hardhat build artifacts
+*.docx
+*.doc
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# Node / Foundry build output
 node_modules/
-deployment/node_modules/
-deployment/cache/
-deployment/artifacts/
-paper_old_backup_30.08.2026/
-# Foundry scaling harness build output
 scalability/forge-out/
-scalability/out/*.csv
 scalability/cache/
+scalability/out/*.csv
 scalability/node_modules/
+analysis/.cache/
+
+# OS / editor
+.DS_Store
+.vscode/
+
+# Live-run secrets: private keys and commitment openings (never pushed)
+deployment/**/.env.local
+deployment/**/*.local.env
