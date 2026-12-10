@@ -10,9 +10,12 @@ import "@openzeppelin/contracts@4.9.6/utils/cryptography/MerkleProof.sol";
 
 /// @title PnR DAO, version 2
 /// @notice Corrects the defects found in version 1 (Base mainnet
-/// 0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD). Everything else, including the
-/// governance parameters, is unchanged, so that cost differences between the
-/// two versions come from the corrections.
+/// 0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD). The voting and challenge
+/// periods are 24 hours (7 and 3 days in version 1), so that the whole
+/// lifecycle can be run on mainnet within two days; the constants occupy the
+/// same bytecode, so no operation costs different gas. Everything else,
+/// including the other governance parameters, is unchanged, so that cost
+/// differences between the two versions come from the corrections.
 ///   D1  A removed address can never rejoin, and its attestation is deleted.
 ///   D2  A member cannot deal with itself.
 ///   D3  The payment is released when the buyer confirms delivery, or to the
@@ -26,7 +29,6 @@ import "@openzeppelin/contracts@4.9.6/utils/cryptography/MerkleProof.sol";
 ///       disclosure; an opening is accepted only if it matches the stored
 ///       commitment, and no identity text is written on-chain. The owner-only
 ///       announcement function of version 1 is removed.
-///       [Design pending review by the co-author before deployment.]
 ///   D7  Removal is constant-time (indexed member list).
 ///   D8  The membership token cannot be burned by its holder.
 /// Members' accounts must accept ERC-1155 tokens: deal records are minted with
@@ -40,10 +42,10 @@ contract PnRDAOv2 is Ownable, ReentrancyGuard {
     AuthenticationNFT public authNFT;
     DealRecordNFT public dealNFT;
 
-    // Governance parameters (as in version 1)
+    // Governance parameters (as in version 1, except the two periods)
     uint256 public constant QUORUM_PERCENTAGE = 50;
-    uint256 public constant VOTING_PERIOD = 7 days;
-    uint256 public constant DISPUTE_PERIOD = 3 days;
+    uint256 public constant VOTING_PERIOD = 24 hours;   // version 1: 7 days
+    uint256 public constant DISPUTE_PERIOD = 24 hours;  // version 1: 3 days
     uint256 public constant MIN_REPUTATION = 50;
     // New in version 2
     uint256 public constant OPENING_PERIOD = 14 days;

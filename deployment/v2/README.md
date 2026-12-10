@@ -6,10 +6,16 @@ mainnet and run its full lifecycle as real transactions: admission, deals
 (confirmed, claimed after silence, disputed and resolved by vote, refunded after
 expiry), punishment, and a removal with verified identity disclosure.
 
+The voting period and the challenge period of version 2 are both 24 hours
+(version 1: 7 and 3 days), so the whole lifecycle runs in two sessions one day
+apart. The two constants occupy the same bytes of code as in version 1, and no
+operation costs a different amount of gas because of them.
+
 The scripts use [Foundry](https://getfoundry.sh) (`forge`, `cast`). They were
 rehearsed end to end on a local fork of Base mainnet before any real use: the
-deployment plus 37 transactions, about 11.4 million gas in all, which is about
-$0.12 at Base's typical price in late 2026 and under $2 on a busy day.
+deployment plus 37 transactions, about 11.7 million gas in all, which is about
+0.0001 ETH at the Base base fee of 10 December 2026, before the small L1 data
+fee.
 
 ## A. Accounts and funds
 
@@ -26,7 +32,7 @@ $0.12 at Base's typical price in late 2026 and under $2 on a busy day.
 4. Copy `env.example` to `.env.local` and fill in the four private keys.
    `.env.local` is git-ignored. Never share it, paste it anywhere, or commit it.
 
-## B. Deploy (only after the co-author has approved the disclosure design)
+## B. Deploy
 
 ```
 cd deployment/v2
@@ -69,15 +75,20 @@ to `transactions.csv`.
 If a step fails, the script stops. Fix the cause, then resume at that step:
 `START_STEP=20 ./session1.sh`.
 
-Each transaction is sent with a gas limit 30% above the node's estimate. In a
-rehearsal on a Base fork (10 December 2026, with the real accounts and
-commitments) step 14 ran out of gas when sent at the bare estimate. Only the
-gas used is charged, so the margin costs nothing and does not change the gas
-recorded. The same rehearsal ran both sessions to the end; session 2 run before
-the voting deadline stops at the gas estimate ("Voting still active") without
-sending a transaction.
+Each transaction is sent with a gas limit 30% above the node's estimate. Only
+the gas used is charged, so the margin costs nothing and does not change the gas
+recorded. Without it, step 14 can run out of gas: `createDeal` writes each
+party's last-activity time, and the write costs 2,800 gas less when the slot
+already holds the current block's timestamp, as it does when the estimate is
+taken in the same second as the party's previous transaction. For the same
+reason step 14 may use 284,102 or 286,902 gas.
 
-## E. Session 2, seven or more days after step 17
+The rehearsal on a Base fork (10 December 2026, real accounts, fresh
+commitments) ran both sessions to the end. Session 2 started 23 hours after
+session 1 stops at the gas estimate ("Voting still active") without sending a
+transaction. At the end, session 1 prints the earliest time to start session 2.
+
+## E. Session 2, 24 hours or more after session 1
 
 ```
 ./session2.sh
@@ -90,13 +101,7 @@ answered, and refunds the deal whose deadline passed. It then checks that C can
 neither rejoin nor be attested again, and that the disclosed record matches its
 digest.
 
-## F. Optional
-
-```
-./v1_execute.sh          # executes the two proposals left open on the v1 contract
-```
-
-## G. Afterwards
+## F. Afterwards
 
 `transactions.csv` holds every hash. Copy it to
 `data/base_live/pnr_v2_transactions.csv`, then run

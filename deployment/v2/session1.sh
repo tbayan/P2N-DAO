@@ -44,4 +44,6 @@ expect_revert "D2 self-deal" "$A" "$DAO" "createDeal(address,string,uint256,uint
 expect_revert "D5 pre-execute proposal 99" "$A" "$DAO" "executeProposal(uint256)" 99
 expect_revert "D6 opening before a vote" "$A" "$DAO" "submitOpening(address,bytes32,bytes32)" "$C" "$DIGEST_C" "$NONCE_C"
 expect_revert "D8 member burns own token" "$B" "$(cast call "$DAO" 'authNFT()(address)' --rpc-url "$RPC_URL")" "burn(uint256)" 2
-echo "Session 1 done. Run session2.sh 7 days or more after step 17 (proposal deadlines)."
+P3_END=$(cast call "$DAO" "proposals(uint256)(uint256,address,address,string,uint256,uint256,uint256,bool,uint8,uint8,bytes32)" 3 --rpc-url "$RPC_URL" 2>/dev/null | sed -n 5p | awk '{print $1}') || true
+echo "Session 1 done. The voting period is 24 hours."
+[ -n "${P3_END:-}" ] && echo "Run session2.sh after $(date -u -d "@$((P3_END + 60))" '+%Y-%m-%d %H:%M:%S UTC') (last proposal deadline + 1 minute)."

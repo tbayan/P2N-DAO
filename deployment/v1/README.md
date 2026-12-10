@@ -10,6 +10,9 @@ verified on BaseScan and Sourcify (exact match):
 | `PrivateInteractionNFT` | `0x5D67a6F56c86a11fE83265bD5a94835551202262` |
 
 Its 22 transactions are in `data/base_live/pnr_base_transactions.csv`.
+The two proposals they left open (a warning and a restriction) were executed on
+10 December 2026 with `execute_open_proposals.sh`; the two receipts are in
+`transactions.csv` (47,853 and 57,912 gas).
 
 `fork_checks.sh` reproduces the defects D1–D8 listed in the main README against
 a local fork of Base mainnet at block 64,633,276, using the live contract and

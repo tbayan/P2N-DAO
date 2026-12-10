@@ -1,0 +1,3 @@
+session,step,label,from,tx_hash,status,gas_used
+v1,1,"v1 execute proposal 1 (warning)",0xae8f25fc3c3cA9dcF2d87bd7C1d732420e2DF835,0x27e1e44aaccf8684b2033cc05eb8f22d2893e2da483926439ea0b979313585e1,1,47853
+v1,2,"v1 execute proposal 2 (restriction)",0xae8f25fc3c3cA9dcF2d87bd7C1d732420e2DF835,0x0669e0fda77a910e2ae8272ee3bbbd24189c685b1d17c5449d584988b88c845a,1,57912

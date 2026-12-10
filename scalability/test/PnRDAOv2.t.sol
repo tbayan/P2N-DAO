@@ -81,7 +81,7 @@ contract PnRDAOv2Test {
             vm.prank(addr(i));
             dao.vote(pid, true, noProof);
         }
-        vm.warp(block.timestamp + 7 days + 1);
+        vm.warp(block.timestamp + dao.VOTING_PERIOD() + 1);
         dao.executeProposal(pid);
     }
 
@@ -144,7 +144,7 @@ contract PnRDAOv2Test {
         dao.createDeal{value: 1 ether}(addr(3), "service", block.timestamp + 10 days, 1, bytes32(0));
         vm.prank(addr(3));
         dao.markDelivered(2);
-        vm.warp(block.timestamp + 3 days + 1);
+        vm.warp(block.timestamp + dao.DISPUTE_PERIOD() + 1);
         vm.prank(addr(3));
         dao.claimPayment(2);
     }
@@ -211,7 +211,7 @@ contract PnRDAOv2Test {
         passProposal(1, 6);
         vm.expectRevert(bytes("Opening period not over"));
         dao.reportOpeningOverdue(addr(8));
-        vm.warp(block.timestamp + 14 days + 1);
+        vm.warp(block.timestamp + dao.OPENING_PERIOD() + 1);
         dao.reportOpeningOverdue(addr(8));
         check(dao.openingOverdueReported(addr(8)), "not reported");
     }
@@ -227,7 +227,7 @@ contract PnRDAOv2Test {
                 vm.prank(addr(i));
                 dao.vote(1, true, noProof);
             }
-            vm.warp(block.timestamp + 7 days + 1);
+            vm.warp(block.timestamp + dao.VOTING_PERIOD() + 1);
             cool();
             uint256 g = gasleft();
             dao.executeProposal(1);
@@ -324,7 +324,7 @@ contract PnRDAOv2Test {
             dao.vote(2, true, noProof);
         }
 
-        vm.warp(block.timestamp + 7 days + 1);
+        vm.warp(block.timestamp + dao.VOTING_PERIOD() + 1);
 
         data = abi.encodeCall(PnRDAOv2.claimPayment, (2));
         vm.prank(addr(3));

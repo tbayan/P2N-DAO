@@ -25,13 +25,19 @@ Version 1, deployed 22 June 2026:
 | `PrivateInteractionNFT` (ERC-1155 deal records) | [`0x5D67a6F56c86a11fE83265bD5a94835551202262`](https://basescan.org/address/0x5D67a6F56c86a11fE83265bD5a94835551202262) |
 
 Version 2 (`contracts/PnRDAOv2.sol`), which corrects the defects listed below,
-was deployed on 10 December 2026 and is verified on Sourcify (exact match):
+was deployed on 10 December 2026 with the scripts in `deployment/v2/` and is
+verified on Sourcify (exact match). Its voting and challenge periods are 24
+hours (7 and 3 days in version 1), so that its lifecycle runs in two sessions
+one day apart; every other parameter is as in version 1.
 
 | Contract | Address |
 |---|---|
-| `PnRDAOv2` (governance) | [`0x276861Da02F2C2423F4513d48fD01448ec8DC66c`](https://repo.sourcify.dev/8453/0x276861Da02F2C2423F4513d48fD01448ec8DC66c) |
-| `AuthenticationNFT` (soulbound ERC-721) | [`0x3189654745C23663b29129A8910d52D59CE8543A`](https://repo.sourcify.dev/8453/0x3189654745C23663b29129A8910d52D59CE8543A) |
-| `DealRecordNFT` (ERC-1155 deal records) | [`0x52CC04AAd67daf4F47C351CF9c95E224779Eb518`](https://repo.sourcify.dev/8453/0x52CC04AAd67daf4F47C351CF9c95E224779Eb518) |
+| `PnRDAOv2` (governance) | [`0x369e77E8C6dB4b6152ec38Ee6a60E54482E155B3`](https://repo.sourcify.dev/8453/0x369e77E8C6dB4b6152ec38Ee6a60E54482E155B3) |
+| `AuthenticationNFT` (soulbound ERC-721) | [`0x52BBC8831fD2D90AaBc67144AAa392FcBE5FD132`](https://repo.sourcify.dev/8453/0x52BBC8831fD2D90AaBc67144AAa392FcBE5FD132) |
+| `DealRecordNFT` (ERC-1155 deal records) | [`0x1366a553C161eFeB49b4dB71B3954D88757B580a`](https://repo.sourcify.dev/8453/0x1366a553C161eFeB49b4dB71B3954D88757B580a) |
+
+Session 1 (31 transactions) ran on 10 December 2026; session 2 runs on 11
+December. Every transaction is in `deployment/v2/transactions.csv`.
 
 The version-1 source is verified on BaseScan and on
 [Sourcify](https://repo.sourcify.dev/8453/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD)
@@ -48,8 +54,9 @@ off-chain is a member's real identity.
 
 ```
 contracts/PnRDAO.sol          version 1, deployed and verified (PnRDAO, AuthenticationNFT, PrivateInteractionNFT)
-contracts/PnRDAOv2.sol        version 2, correcting D1-D8 below; deployed and verified on Base
-deployment/v1/                v1 addresses; script and log reproducing D1-D8 on a fork of Base
+contracts/PnRDAOv2.sol        version 2, correcting D1-D8 below (24-hour periods); deployed and verified on Base
+deployment/v1/                v1 addresses; script and log reproducing D1-D8 on a fork of Base;
+                              receipts of the two v1 proposals executed in December 2026
 deployment/v2/                runbook and scripts to deploy v2 and run its lifecycle on Base
 data/
   baseline/                   100 governance votes of MakerDAO, Compound, Uniswap (Ethereum)
@@ -134,7 +141,7 @@ behaviours were reproduced against a local fork of Base mainnet (block
    then reverts.
 
 `deployment/v1/fork_checks.sh` reproduces all eight. Version 2
-(`contracts/PnRDAOv2.sol`, deployed at `0x276861Da02F2C2423F4513d48fD01448ec8DC66c`) corrects them; its test suite is
+(`contracts/PnRDAOv2.sol`) corrects them; its test suite is
 `scalability/test/PnRDAOv2.t.sol`.
 
 `simulateDKYC`, `batchPunishMembers` and `emergencyIdentityReveal` are

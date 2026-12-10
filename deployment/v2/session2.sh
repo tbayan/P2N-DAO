@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Step E, 7 or more days after session 1: execute the proposals, open C's
+# Step E, 24 hours or more after session 1: execute the proposals, open C's
 # commitment, settle the remaining deals, and show that C cannot return.
 source "$(dirname "$0")/common.sh"
 # shellcheck disable=SC1091
