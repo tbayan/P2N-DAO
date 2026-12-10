@@ -14,7 +14,9 @@ This repository holds the deployed contract source, the on-chain data, the
 scripts that rebuild every table and figure in the paper from the chain, and a
 Foundry harness for gas measurements.
 
-## Live deployment (Base mainnet, chain ID 8453)
+## Live deployments (Base mainnet, chain ID 8453)
+
+Version 1, deployed 22 June 2026:
 
 | Contract | Address |
 |---|---|
@@ -22,7 +24,16 @@ Foundry harness for gas measurements.
 | `AuthenticationNFT` (soulbound ERC-721) | [`0x6148F08e317Ee06a2Fac8dAc4232b6f715Df273f`](https://basescan.org/address/0x6148F08e317Ee06a2Fac8dAc4232b6f715Df273f) |
 | `PrivateInteractionNFT` (ERC-1155 deal records) | [`0x5D67a6F56c86a11fE83265bD5a94835551202262`](https://basescan.org/address/0x5D67a6F56c86a11fE83265bD5a94835551202262) |
 
-The source is verified on BaseScan and on
+Version 2 (`contracts/PnRDAOv2.sol`), which corrects the defects listed below,
+was deployed on 10 December 2026 and is verified on Sourcify (exact match):
+
+| Contract | Address |
+|---|---|
+| `PnRDAOv2` (governance) | [`0x276861Da02F2C2423F4513d48fD01448ec8DC66c`](https://repo.sourcify.dev/8453/0x276861Da02F2C2423F4513d48fD01448ec8DC66c) |
+| `AuthenticationNFT` (soulbound ERC-721) | [`0x3189654745C23663b29129A8910d52D59CE8543A`](https://repo.sourcify.dev/8453/0x3189654745C23663b29129A8910d52D59CE8543A) |
+| `DealRecordNFT` (ERC-1155 deal records) | [`0x52CC04AAd67daf4F47C351CF9c95E224779Eb518`](https://repo.sourcify.dev/8453/0x52CC04AAd67daf4F47C351CF9c95E224779Eb518) |
+
+The version-1 source is verified on BaseScan and on
 [Sourcify](https://repo.sourcify.dev/8453/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD)
 (exact match of runtime and creation bytecode) and is byte-identical to
 [`contracts/PnRDAO.sol`](contracts/PnRDAO.sol). Compiler: Solidity 0.8.19,
@@ -37,7 +48,7 @@ off-chain is a member's real identity.
 
 ```
 contracts/PnRDAO.sol          version 1, deployed and verified (PnRDAO, AuthenticationNFT, PrivateInteractionNFT)
-contracts/PnRDAOv2.sol        version 2, correcting D1-D8 below; tested, not yet deployed
+contracts/PnRDAOv2.sol        version 2, correcting D1-D8 below; deployed and verified on Base
 deployment/v1/                v1 addresses; script and log reproducing D1-D8 on a fork of Base
 deployment/v2/                runbook and scripts to deploy v2 and run its lifecycle on Base
 data/
@@ -123,7 +134,7 @@ behaviours were reproduced against a local fork of Base mainnet (block
    then reverts.
 
 `deployment/v1/fork_checks.sh` reproduces all eight. Version 2
-(`contracts/PnRDAOv2.sol`) corrects them; its test suite is
+(`contracts/PnRDAOv2.sol`, deployed at `0x276861Da02F2C2423F4513d48fD01448ec8DC66c`) corrects them; its test suite is
 `scalability/test/PnRDAOv2.t.sol`.
 
 `simulateDKYC`, `batchPunishMembers` and `emergencyIdentityReveal` are

@@ -1,0 +1,15 @@
+{
+  "contract": "PnRDAOv2",
+  "chain_id": 8453,
+  "address": "0x276861Da02F2C2423F4513d48fD01448ec8DC66c",
+  "authentication_nft": "0x3189654745C23663b29129A8910d52D59CE8543A",
+  "deal_record_nft": "0x52CC04AAd67daf4F47C351CF9c95E224779Eb518",
+  "deployer": "0xae8f25fc3c3cA9dcF2d87bd7C1d732420e2DF835",
+  "tx_hash": "0xc2cdaa5bb6a998e534c28a4af75d4af1d124b48f8cbdae3c431fd1c1ac2e7c01",
+  "block": 68590837,
+  "gas_used": 6670132,
+  "deployed_utc": "2026-12-10 13:16:02",
+  "compiler": "solc 0.8.19+commit.7dd6d404, optimizer on (200 runs), EVM version paris",
+  "openzeppelin": "4.9.6",
+  "source": "contracts/PnRDAOv2.sol"
+}

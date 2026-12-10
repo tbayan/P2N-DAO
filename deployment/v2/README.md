@@ -33,7 +33,9 @@ cd deployment/v2
 ./deploy.sh              # deploys from A and verifies the source on Sourcify
 ```
 
-Copy the printed "Deployed to" address into `DAO=` in `.env.local`, then:
+The script writes the new address into `DAO=` in `.env.local` itself and records
+the deployment (addresses, transaction hash, compiler settings) in
+`deployment.json`. It refuses to run a second time once `DAO=` is set. Then:
 
 ```
 ./verify_children.sh     # verifies the two token contracts the constructor creates
