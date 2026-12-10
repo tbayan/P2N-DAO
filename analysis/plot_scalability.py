@@ -1,165 +1,113 @@
 #!/usr/bin/env python3
-"""Plot how the gas cost of PnR DAO operations behaves as the DAO grows.
+"""Figure 5 of the paper: how the gas of PnR DAO operations behaves as the DAO grows.
 
-Reads the CSV produced by the Foundry harness in scalability/ and writes the
-paper figure. Panel (a) separates the operations whose cost does not depend on
-membership from the one that does; panel (b) shows the batch punishment path.
+Reads data/scalability/scalability_gas.csv (the Foundry harness in scalability/).
+Panel (a): gas of each operation at 10 to 1,000 members; seven operations do
+not depend on membership, member removal does (worst case: the removed member
+is last in the list). Panel (b): one batched punishment call against the same
+punishments sent as separate transactions. Every value includes the 21,000 gas
+intrinsic cost of a transaction. Operation names are written at the right end
+of their lines, outside the plot area, in the same words as Figure 3.
 """
-import csv, os, collections
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import collections
+import csv
+import math
+
 from matplotlib.lines import Line2D
+from matplotlib.ticker import FuncFormatter, NullFormatter
 
-plt.rcParams.update({
-    'font.family': 'serif',
-    'font.serif': ['Nimbus Roman', 'Times New Roman', 'DejaVu Serif'],
-    'mathtext.fontset': 'stix',
-    'font.size': 9,
-    'axes.labelsize': 9.5,
-    'xtick.labelsize': 8.5,
-    'ytick.labelsize': 8.5,
-    'legend.fontsize': 8.5,
-    'axes.linewidth': 0.8,
-    'savefig.dpi': 600,
-    'savefig.bbox': 'tight',
-})
+from figstyle import plt, INK, GREY, PNR, WIDTH, panel_label
+from common import DATA, save_figure
 
-BLUE = '#0072B2'    # Okabe-Ito blue, as in Figure 1
-ORANGE = '#E69F00'  # Okabe-Ito orange, this work's accent
-GREY = '#8C8C8C'
-# One hue, ordered light-to-dark by cost, so the seven read as a single family;
-# marker shape carries the identity so the lines stay traceable in greyscale.
-RAMP = ['#9ECAE1', '#7CB0D6', '#5A96CA', '#3B7DBE', '#2166AC', '#174F86', '#0D3A63']
-MARKERS = ['o', 's', '^', 'D', 'v', '<', '>']
-INK = '#222222'
-INTRINSIC = 21_000  # EIP-2028 base cost of a transaction
+INTRINSIC = 21_000
+LABELS = {"simulateDKYC": "Verify an identity", "vote": "Cast a vote",
+          "initiateDealDispute": "Initiate a dispute", "completeDeal": "Complete a deal",
+          "createProposal": "Create a proposal", "joinDAO": "Join the DAO",
+          "createPrivateDeal": "Create a deal"}
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-CSV_IN = os.path.join(HERE, "..", "data", "scalability", "scalability_gas.csv")
-OUT = "figure6_scalability.png"  # written to figures/ (and paper/ if present)
-
-LABELS = {
-    'simulateDKYC': 'verify identity',
-    'vote': 'cast a vote',
-    'initiateDealDispute': 'initiate a dispute',
-    'completeDeal': 'complete a deal',
-    'createProposal': 'create a proposal',
-    'createPrivateDeal': 'create a private deal',
-    'joinDAO': 'join the DAO',
-}
-
-rows = list(csv.DictReader(open(CSV_IN)))
+rows = list(csv.DictReader(open(DATA / "scalability" / "scalability_gas.csv")))
 size = collections.defaultdict(dict)
 for r in rows:
-    if r['experiment'] != 'size':
+    if r["experiment"] != "size":
         continue
-    n, g = int(r['dao_size']), int(r['gas'])
-    if r['operation'] == 'executeProposal_removal':
-        if int(r['param']) != 3:            # worst case: target at the list tail
-            size['removal'][n] = g
-    elif r['operation'] in LABELS:
-        size[r['operation']][n] = g
-sizes = sorted(size['vote'])
-
-fig, (axA, axB) = plt.subplots(1, 2, figsize=(6.5, 2.95))
-
-# ---------------------------------------------------------------- panel (a)
-# order the seven by cost so ramp step and vertical position agree
-flat_ops = sorted(LABELS, key=lambda o: size[o][sizes[-1]])
-style = {op: (RAMP[i], MARKERS[i]) for i, op in enumerate(flat_ops)}
-for op in flat_ops:
-    colour, mk = style[op]
-    axA.plot(sizes, [size[op][n] + INTRINSIC for n in sizes],
-             color=colour, lw=1.0, marker=mk, ms=3.0, zorder=2,
-             markeredgecolor='white', markeredgewidth=0.35)
-axA.plot(sizes, [size['removal'][n] + INTRINSIC for n in sizes],
-         color=ORANGE, lw=1.8, marker='o', ms=4.0, zorder=3)
-
-# direct labels at the right edge, pushed apart so none collide
-import math
-ends = sorted(((size[op][sizes[-1]] + INTRINSIC, LABELS[op], op) for op in LABELS),
-              key=lambda t: t[0])
-# Minimum vertical gap between right-edge labels, in log10 units. The axes are
-# about 2.4 in tall over 2.5 decades, so 8.5 pt of clearance for a 7.2 pt font
-# is roughly 0.125 decades; below that the labels overprint each other.
-placed, MINSEP = [], 0.125
-for y, lab, op in ends:
-    ly = math.log10(y)
-    if placed and ly - placed[-1][0] < MINSEP:
-        ly = placed[-1][0] + MINSEP
-    placed.append((ly, lab, op))
-for (ly, lab, op), (y, _, _) in zip(placed, ends):
-    colour, mk = style[op]
-    axA.annotate(lab, xy=(sizes[-1], y), xytext=(1420, 10 ** ly),
-                 fontsize=7.2, color=INK, va='center', ha='left',
-                 annotation_clip=False,
-                 arrowprops=dict(arrowstyle='-', lw=0.4, color=colour,
-                                 shrinkA=1.5, shrinkB=0.5))
-    axA.plot([1270], [10 ** ly], marker=mk, ms=3.0, color=colour,
-             markeredgecolor='white', markeredgewidth=0.35,
-             clip_on=False, zorder=4)
-axA.annotate('remove a member', xy=(sizes[-1], size['removal'][sizes[-1]] + INTRINSIC),
-             xytext=(1250, size['removal'][sizes[-1]] + INTRINSIC),
-             fontsize=7.4, color=ORANGE, va='center', ha='left',
-             annotation_clip=False, fontweight='bold')
-
-axA.set_xscale('log'); axA.set_yscale('log')
-axA.set_xlim(8, 5600); axA.set_ylim(1.7e4, 5.5e6)
-axA.set_xticks([10, 100, 1000]); axA.set_xticklabels(['10', '100', '1000'])
-axA.set_xticks(sizes, minor=True); axA.set_xticklabels([], minor=True)
-axA.set_xlabel('DAO members $n$')
-axA.set_ylabel('Transaction gas')
-axA.set_title('(a) Cost per operation as the DAO grows', fontsize=9, pad=6)
-axA.grid(True, which='major', alpha=0.25, lw=0.5)
-axA.set_axisbelow(True)
-for s in ('top', 'right'):
-    axA.spines[s].set_visible(False)
-axA.legend(handles=[
-    Line2D([], [], color=RAMP[3], lw=1.0, marker='o', ms=3.0,
-           label='independent of $n$ (7 operations)'),
-    Line2D([], [], color=ORANGE, lw=1.8, marker='o', ms=4.0,
-           label='linear in $n$ (worst case)'),
-], loc='lower left', frameon=False, handlelength=1.8, borderpad=0.1,
-   labelspacing=0.3)
-
-# ---------------------------------------------------------------- panel (b)
+    n, g = int(r["dao_size"]), int(r["gas"]) + INTRINSIC
+    if r["operation"] == "executeProposal_removal" and int(r["param"]) != 3:
+        size["removal"][n] = g          # worst case: target at the list tail
+    elif r["operation"] in LABELS:
+        size[r["operation"]][n] = g
+sizes = sorted(size["vote"])
 batch = collections.defaultdict(dict)
 for r in rows:
-    if r['experiment'].startswith('batch_'):
-        batch[r['experiment']][int(r['param'])] = int(r['gas'])
-bs = sorted(batch['batch_penalty'])
-series = [('batch_penalty', BLUE, 'reputation penalty'),
-          ('batch_restriction', ORANGE, 'interaction restriction')]
-for key, colour, name in series:
-    one = [batch[key][b] + INTRINSIC for b in bs]
-    sep = [b * (batch[key][1] + INTRINSIC) for b in bs]
-    axB.plot(bs, sep, color=colour, lw=1.1, ls=(0, (3, 2)), zorder=2)
-    axB.plot(bs, one, color=colour, lw=1.8, marker='o', ms=3.4, zorder=3)
-    saving = 100 * (1 - one[-1] / sep[-1])
-    axB.annotate(f'{saving:.0f}% cheaper', xy=(bs[-1], (one[-1] * sep[-1]) ** 0.5),
-                 xytext=(6, 0), textcoords='offset points',
-                 fontsize=7.4, color=colour, ha='left', va='center',
-                 annotation_clip=False)
+    if r["experiment"].startswith("batch_"):
+        batch[r["experiment"]][int(r["param"])] = int(r["gas"]) + INTRINSIC
+bs = sorted(batch["batch_penalty"])
 
-axB.set_xscale('log'); axB.set_yscale('log')
-axB.set_xlim(0.85, 108)
-axB.set_xticks(bs); axB.set_xticklabels([str(b) for b in bs])
-axB.set_xlabel('Members punished in one call, $b$')
-axB.set_ylabel('Transaction gas')
-axB.set_title('(b) Batch punishment against separate calls', fontsize=9, pad=6)
-axB.grid(True, which='major', alpha=0.25, lw=0.5)
-axB.set_axisbelow(True)
-for s in ('top', 'right'):
-    axB.spines[s].set_visible(False)
-axB.legend(handles=[
-    Line2D([], [], color=BLUE, lw=1.8, label='reputation penalty'),
-    Line2D([], [], color=ORANGE, lw=1.8, label='interaction restriction'),
-    Line2D([], [], color=INK, lw=1.1, ls=(0, (3, 2)), label='$b$ separate transactions'),
-    Line2D([], [], color=INK, lw=1.8, label='one batched transaction'),
-], loc='upper left', frameon=False, handlelength=1.6, borderpad=0.1,
-   labelspacing=0.22, fontsize=7.6)
+fig = plt.figure(figsize=(WIDTH, 2.6))
+axA = fig.add_axes([0.075, 0.17, 0.33, 0.76])
+axB = fig.add_axes([0.70, 0.17, 0.295, 0.76])
+plain = FuncFormatter(lambda v, _: f"{v:,.0f}")
 
-fig.subplots_adjust(wspace=0.62)
-from common import save_figure
-print("wrote", save_figure(plt.gcf(), OUT))
+# ---------------------------------------------------------------- panel (a)
+for op in LABELS:
+    axA.plot(sizes, [size[op][n] for n in sizes], color=GREY, lw=0.8,
+             marker="o", ms=2.2, zorder=2)
+axA.plot(sizes, [size["removal"][n] for n in sizes], color=PNR, lw=1.0,
+         marker="o", ms=2.6, zorder=3)
+axA.set_xscale("log")
+axA.set_yscale("log")
+axA.set_xlim(8, 1250)
+axA.set_ylim(3e4, 4e6)
+axA.set_xticks([10, 100, 1000])
+axA.xaxis.set_major_formatter(plain)
+axA.xaxis.set_minor_formatter(NullFormatter())
+axA.yaxis.set_major_formatter(plain)
+axA.set_xlabel("DAO members, $n$")
+axA.set_ylabel("Gas per transaction")
+
+# Names at the right end of each line. Lines closer than one text height are
+# moved apart and joined to their line by a short thin rule.
+ends = sorted([(size[op][sizes[-1]], LABELS[op]) for op in LABELS]
+              + [(size["removal"][sizes[-1]], "Remove a member")])
+y0, y1 = (math.log10(v) for v in axA.get_ylim())
+gap = (y1 - y0) * 8.6 / (0.76 * 2.6 * 72)       # one 8 pt line, in log10 units
+placed = []
+for v, _ in ends:
+    ly = math.log10(v)
+    placed.append(max(ly, placed[-1] + gap) if placed else ly)
+shift = max(0.0, placed[-1] - math.log10(ends[-1][0]))   # keep the top label level with its line
+placed = [p - shift * (i + 1) / len(placed) for i, p in enumerate(placed)]
+for (v, lab), ly in zip(ends, placed):
+    colour = PNR if lab.startswith("Remove") else INK
+    axA.annotate(lab, xy=(sizes[-1], v), xycoords="data",
+                 xytext=(1800, 10 ** ly), textcoords="data", annotation_clip=False,
+                 ha="left", va="center", fontsize=7.5, color=colour,
+                 arrowprops=dict(arrowstyle="-", lw=0.4, color=GREY, shrinkA=1, shrinkB=2))
+panel_label(axA, "a")
+
+# ---------------------------------------------------------------- panel (b)
+for key, colour in (("batch_penalty", INK), ("batch_restriction", PNR)):
+    axB.plot(bs, [batch[key][b] for b in bs], color=colour, lw=1.0, marker="o", ms=2.6, zorder=3)
+    axB.plot(bs, [b * batch[key][1] for b in bs], color=colour, lw=0.8, ls=(0, (4, 2.5)), zorder=2)
+axB.set_xscale("log")
+axB.set_yscale("log")
+axB.set_xlim(0.85, 118)
+axB.set_ylim(2.5e4, 3e7)
+axB.set_xticks(bs)
+axB.xaxis.set_major_formatter(plain)
+axB.xaxis.set_minor_formatter(NullFormatter())
+axB.yaxis.set_major_formatter(plain)
+axB.set_xlabel("Members punished, $b$")
+axB.set_ylabel("Gas", labelpad=2)
+axB.legend(handles=[Line2D([], [], color=INK, lw=1.0, label="Reputation penalty"),
+                    Line2D([], [], color=PNR, lw=1.0, label="Interaction restriction"),
+                    Line2D([], [], color=GREY, lw=1.0, label="One batched transaction"),
+                    Line2D([], [], color=GREY, lw=0.8, ls=(0, (4, 2.5)), label="$b$ separate transactions")],
+           loc="upper left", handlelength=2.2, borderaxespad=0.2, labelspacing=0.3)
+panel_label(axB, "b")
+
+print("wrote", save_figure(fig, "figure6_scalability.png"))
+for key in ("batch_penalty", "batch_restriction"):
+    one, sep = batch[key][100], 100 * batch[key][1]
+    print(key, "b=100 batched", one, "separate", sep, f"saving {100 * (1 - one / sep):.1f}%")
+for op in LABELS:
+    print(op, size[op][10], size[op][1000])

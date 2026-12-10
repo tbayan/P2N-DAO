@@ -28,3 +28,6 @@ analysis/.cache/
 # Live-run secrets: private keys and commitment openings (never pushed)
 deployment/**/.env.local
 deployment/**/*.local.env
+
+# Claude Code project agents and settings (local only)
+.claude/
