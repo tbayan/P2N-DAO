@@ -69,6 +69,14 @@ to `transactions.csv`.
 If a step fails, the script stops. Fix the cause, then resume at that step:
 `START_STEP=20 ./session1.sh`.
 
+Each transaction is sent with a gas limit 30% above the node's estimate. In a
+rehearsal on a Base fork (10 December 2026, with the real accounts and
+commitments) step 14 ran out of gas when sent at the bare estimate. Only the
+gas used is charged, so the margin costs nothing and does not change the gas
+recorded. The same rehearsal ran both sessions to the end; session 2 run before
+the voting deadline stops at the gas estimate ("Voting still active") without
+sending a transaction.
+
 ## E. Session 2, seven or more days after step 17
 
 ```

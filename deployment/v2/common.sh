@@ -19,7 +19,11 @@ send() {
   local session=$1 step=$2 label=$3 pk=$4; shift 4
   if [ "$step" -lt "$START_STEP" ] 2>/dev/null; then printf '  %-4s %-46s skipped (before START_STEP)\n' "$step" "$label"; return; fi
   local from; from=$(cast wallet address --private-key "$pk")
-  local out; out=$(cast send --private-key "$pk" --rpc-url "$RPC_URL" --json "$@")
+  # Gas limit = node estimate + 30%. Sending with the bare estimate ran out of gas
+  # in the fork rehearsal (createDeal, first deal token minted to the seller).
+  # Only the gas used is charged, so the margin costs nothing.
+  local est; est=$(cast estimate --from "$from" --rpc-url "$RPC_URL" "$@")
+  local out; out=$(cast send --private-key "$pk" --rpc-url "$RPC_URL" --gas-limit $((est * 13 / 10)) --json "$@")
   local hash status gas
   hash=$(echo "$out" | python3 -c "import sys,json; print(json.load(sys.stdin)['transactionHash'])")
   status=$(echo "$out" | python3 -c "import sys,json; print(int(json.load(sys.stdin)['status'],16))")
