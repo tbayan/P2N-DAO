@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
-import "../src/PnRDAO.sol";
+import "../src/PnRDAOv2.sol";
 
 /// Minimal cheatcode interface so the harness needs no forge-std checkout.
 interface Vm {
@@ -14,18 +14,22 @@ interface Vm {
     function toString(uint256) external pure returns (string memory);
 }
 
-/// Measures the gas of every PnR DAO governance operation as the membership
-/// grows, to separate operations whose cost is independent of DAO size from
-/// those that scale with it. Run with: forge test --match-test test_GasScaling
+/// Measures the gas of every PnR DAO operation as the membership grows, to
+/// separate operations whose cost is independent of DAO size from those that
+/// scale with it. The contract is the one deployed on Base mainnet at
+/// 0x369e77E8C6dB4b6152ec38Ee6a60E54482E155B3. Gas is execution gas
+/// (gasleft); add 21,000 for a transaction. Run with:
+///   forge test --match-test test_GasScaling
 contract ScalabilityTest {
     Vm constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     string constant OUT = "out/scalability_gas.csv";
+    bytes32 constant DOMAIN = keccak256("PnR-DAO identity commitment v1");
 
     bytes32[] private noProof;
     uint256 private warm; // sink for the balance reads that warm the deal parties
-    PnRDAO private cur;
+    PnRDAOv2 private cur;
     address private curAuth;
-    address private curPriv;
+    address private curDeal;
 
     /// Marks the three contracts cold, so a measurement starts from the same
     /// access-list state a real transaction would: EIP-2929 charges 2,100 for
@@ -35,7 +39,7 @@ contract ScalabilityTest {
     function cool() internal {
         vm.cool(address(cur));
         vm.cool(curAuth);
-        vm.cool(curPriv);
+        vm.cool(curDeal);
     }
 
     function test_GasScaling() public {
@@ -56,39 +60,42 @@ contract ScalabilityTest {
         return address(uint160(0x10000 + i));
     }
 
-    function record(
-        string memory experiment,
-        uint256 n,
-        uint256 param,
-        string memory op,
-        uint256 gas
-    ) internal {
-        vm.writeLine(
-            OUT,
-            string(
-                abi.encodePacked(
-                    experiment, ",",
-                    vm.toString(n), ",",
-                    vm.toString(param), ",",
-                    op, ",",
-                    vm.toString(gas)
-                )
-            )
-        );
+    function digest(uint256 i) internal pure returns (bytes32) {
+        return keccak256(abi.encodePacked("synthetic test identity ", i, " | salt"));
     }
 
-    /// Onboards `count` members starting at index `from`.
-    function onboard(PnRDAO dao, uint256 from, uint256 count) internal {
+    function nonce(uint256 i) internal pure returns (bytes32) {
+        return keccak256(abi.encodePacked("nonce", i));
+    }
+
+    function commitment(PnRDAOv2 dao, uint256 i) internal view returns (bytes32) {
+        return keccak256(abi.encode(DOMAIN, block.chainid, address(dao), digest(i), nonce(i)));
+    }
+
+    function fresh() internal returns (PnRDAOv2 dao) {
+        dao = new PnRDAOv2();
+        cur = dao;
+        curAuth = address(dao.authNFT());
+        curDeal = address(dao.dealNFT());
+    }
+
+    function record(string memory experiment, uint256 n, uint256 param, string memory op, uint256 gas) internal {
+        vm.writeLine(OUT, string(abi.encodePacked(
+            experiment, ",", vm.toString(n), ",", vm.toString(param), ",", op, ",", vm.toString(gas))));
+    }
+
+    /// Attests and admits `count` members starting at index `from`.
+    function onboard(PnRDAOv2 dao, uint256 from, uint256 count) internal {
         for (uint256 i = from; i < from + count; i++) {
-            address m = addr(i);
-            dao.simulateDKYC(m);
-            vm.prank(m);
-            dao.joinDAO(keccak256(abi.encodePacked("id", i)), keccak256(abi.encodePacked("pv", i)));
+            bytes32 c = commitment(dao, i);
+            dao.attest(addr(i), c);
+            vm.prank(addr(i));
+            dao.joinDAO(c);
         }
     }
 
     /// Casts yes votes on `pid` from members [from, to).
-    function voteYes(PnRDAO dao, uint256 pid, uint256 from, uint256 to) internal {
+    function voteYes(PnRDAOv2 dao, uint256 pid, uint256 from, uint256 to) internal {
         for (uint256 i = from; i < to; i++) {
             vm.prank(addr(i));
             dao.vote(pid, true, noProof);
@@ -98,51 +105,51 @@ contract ScalabilityTest {
     // ------------------------------------------------------- size experiment
 
     function sizePoint(uint256 n) internal {
-        PnRDAO dao = new PnRDAO();
-        cur = dao;
-        curAuth = address(dao.authNFT());
-        curPriv = address(dao.privNFT());
+        PnRDAOv2 dao = fresh();
 
-        // Grow to n-1 members, then measure the join that brings the DAO to n.
+        // Grow to n-1 members, then measure the attestation and the join that
+        // bring the DAO to n.
         onboard(dao, 0, n - 1);
-
         address joiner = addr(n - 1);
+        bytes32 c = commitment(dao, n - 1);
         cool();
         uint256 g = gasleft();
-        dao.simulateDKYC(joiner);
-        record("size", n, 0, "simulateDKYC", g - gasleft());
+        dao.attest(joiner, c);
+        record("size", n, 0, "attest", g - gasleft());
 
         vm.prank(joiner);
         cool();
         g = gasleft();
-        dao.joinDAO(keccak256("id-last"), keccak256("pv-last"));
+        dao.joinDAO(c);
         record("size", n, 0, "joinDAO", g - gasleft());
 
         address buyer = addr(0);
         address seller = addr(1);
         vm.deal(buyer, 100 ether);
-        vm.deal(seller, 1 wei); // account must already exist, else the payout is charged 25,000 for account creation only on the first size point
+        vm.deal(seller, 1 wei); // the payee must exist, as on a live chain
 
-        // Two deals: one completed, one disputed.
+        // Two deals: one delivered and confirmed, one disputed.
         vm.prank(buyer);
         cool();
         g = gasleft();
-        dao.createPrivateDeal{value: 1 ether}(
-            seller, "service", block.timestamp + 30 days, 1, keccak256("deal1")
-        );
-        record("size", n, 0, "createPrivateDeal", g - gasleft());
+        dao.createDeal{value: 1 ether}(seller, "service", block.timestamp + 30 days, 1, bytes32(0));
+        record("size", n, 0, "createDeal", g - gasleft());
 
         vm.prank(buyer);
-        dao.createPrivateDeal{value: 1 ether}(
-            seller, "service", block.timestamp + 30 days, 1, keccak256("deal2")
-        );
+        dao.createDeal{value: 1 ether}(seller, "service", block.timestamp + 30 days, 1, bytes32(0));
 
-        warm = seller.balance + buyer.balance; // both parties warm, as in a real tx
         vm.prank(seller);
         cool();
         g = gasleft();
-        dao.completeDeal(1, noProof);
-        record("size", n, 0, "completeDeal", g - gasleft());
+        dao.markDelivered(1);
+        record("size", n, 0, "markDelivered", g - gasleft());
+
+        warm = seller.balance + buyer.balance; // both parties warm, as in a real tx
+        vm.prank(buyer);
+        cool();
+        g = gasleft();
+        dao.confirmDeal(1);
+        record("size", n, 0, "confirmDeal", g - gasleft());
 
         warm = seller.balance + buyer.balance;
         vm.prank(buyer);
@@ -151,14 +158,12 @@ contract ScalabilityTest {
         dao.initiateDealDispute(2, "not delivered");
         record("size", n, 0, "initiateDealDispute", g - gasleft());
 
-        // Governance: proposal + vote.
+        // Governance: a removal with disclosure of the last member, and a vote.
         vm.prank(addr(0));
         cool();
         g = gasleft();
-        dao.createProposal(
-            addr(n - 1), "remove", PnRDAO.ProposalType.REMOVE_MEMBER,
-            PnRDAO.PunishmentSeverity.REMOVAL, bytes32(0)
-        );
+        dao.createProposal(addr(n - 1), "remove and disclose", PnRDAOv2.ProposalType.REMOVE_MEMBER,
+            PnRDAOv2.PunishmentSeverity.IDENTITY_REVEAL, bytes32(0));
         record("size", n, 0, "createProposal", g - gasleft());
 
         vm.prank(addr(0));
@@ -174,39 +179,33 @@ contract ScalabilityTest {
         dao.batchPunishMembers(one, 1, "warning");
         record("size", n, 0, "batchPunishMembers", g - gasleft());
 
-        // Three proposals to price executeProposal:
-        //   1 (above): remove the member at the END of memberList  -> n scan steps
-        //   2:         remove the member at index 2                -> 3 scan steps
-        //   3:         reputation penalty (no list scan)           -> size independent
-        //   4:         removal with forced identity disclosure
+        // Further proposals to price executeProposal:
+        //   1 (above): removal with disclosure of the member at the END of the list
+        //   2:         removal of the member at index 2
+        //   3:         reputation penalty
         vm.prank(addr(0));
-        dao.createProposal(
-            addr(2), "remove", PnRDAO.ProposalType.REMOVE_MEMBER,
-            PnRDAO.PunishmentSeverity.REMOVAL, bytes32(0)
-        );
+        dao.createProposal(addr(2), "remove", PnRDAOv2.ProposalType.REMOVE_MEMBER,
+            PnRDAOv2.PunishmentSeverity.REMOVAL, bytes32(0));
         vm.prank(addr(0));
-        dao.createProposal(
-            addr(4), "penalty", PnRDAO.ProposalType.REPUTATION_PENALTY,
-            PnRDAO.PunishmentSeverity.WARNING, bytes32(0)
-        );
-        vm.prank(addr(0));
-        dao.createProposal(
-            addr(5), "reveal", PnRDAO.ProposalType.REMOVE_MEMBER,
-            PnRDAO.PunishmentSeverity.IDENTITY_REVEAL, bytes32(0)
-        );
+        dao.createProposal(addr(4), "penalty", PnRDAOv2.ProposalType.REPUTATION_PENALTY,
+            PnRDAOv2.PunishmentSeverity.WARNING, bytes32(0));
 
         uint256 quorum = n / 2 + 1;
         voteYes(dao, 1, 1, quorum); // member 0 already voted on proposal 1
         voteYes(dao, 2, 0, quorum);
         voteYes(dao, 3, 0, quorum);
-        voteYes(dao, 4, 0, quorum);
 
-        vm.warp(block.timestamp + 8 days);
+        vm.warp(block.timestamp + dao.VOTING_PERIOD() + 1);
 
         cool();
         g = gasleft();
         dao.executeProposal(1);
-        record("size", n, n, "executeProposal_removal", g - gasleft());
+        record("size", n, n, "executeProposal_removal_reveal", g - gasleft());
+
+        cool();
+        g = gasleft();
+        dao.submitOpening(addr(n - 1), digest(n - 1), nonce(n - 1));
+        record("size", n, 0, "submitOpening", g - gasleft());
 
         cool();
         g = gasleft();
@@ -217,11 +216,6 @@ contract ScalabilityTest {
         g = gasleft();
         dao.executeProposal(3);
         record("size", n, 0, "executeProposal_penalty", g - gasleft());
-
-        cool();
-        g = gasleft();
-        dao.executeProposal(4);
-        record("size", n, 0, "executeProposal_removal_reveal", g - gasleft());
     }
 
     // ------------------------------------------- concurrent-proposal experiment
@@ -230,10 +224,7 @@ contract ScalabilityTest {
     /// other proposals are open at the same time? Each proposal keeps its own
     /// storage, so the operations should not contend.
     function concurrencySweep(uint256 n) internal {
-        PnRDAO dao = new PnRDAO();
-        cur = dao;
-        curAuth = address(dao.authNFT());
-        curPriv = address(dao.privNFT());
+        PnRDAOv2 dao = fresh();
         onboard(dao, 0, n);
 
         uint256[4] memory open = [uint256(1), 10, 50, 200];
@@ -243,20 +234,16 @@ contract ScalabilityTest {
             while (created < open[k]) {
                 created++;
                 vm.prank(addr(0));
-                dao.createProposal(
-                    addr(created + 1), "proposal", PnRDAO.ProposalType.REPUTATION_PENALTY,
-                    PnRDAO.PunishmentSeverity.WARNING, bytes32(0)
-                );
+                dao.createProposal(addr(created + 1), "proposal", PnRDAOv2.ProposalType.REPUTATION_PENALTY,
+                    PnRDAOv2.PunishmentSeverity.WARNING, bytes32(0));
             }
 
             // one more proposal, measured while `open[k]` are already live
             vm.prank(addr(0));
             cool();
             uint256 g = gasleft();
-            dao.createProposal(
-                addr(900), "measured", PnRDAO.ProposalType.REPUTATION_PENALTY,
-                PnRDAO.PunishmentSeverity.WARNING, bytes32(0)
-            );
+            dao.createProposal(addr(900), "measured", PnRDAOv2.ProposalType.REPUTATION_PENALTY,
+                PnRDAOv2.PunishmentSeverity.WARNING, bytes32(0));
             record("concurrent", n, open[k], "createProposal", g - gasleft());
             created++;
 
@@ -277,10 +264,7 @@ contract ScalabilityTest {
     // ------------------------------------------------------ batch experiment
 
     function batchSweep(uint256 n) internal {
-        PnRDAO dao = new PnRDAO();
-        cur = dao;
-        curAuth = address(dao.authNFT());
-        curPriv = address(dao.privNFT());
+        PnRDAOv2 dao = fresh();
         onboard(dao, 0, n);
 
         uint256[7] memory batches = [uint256(1), 2, 5, 10, 25, 50, 100];
@@ -299,10 +283,7 @@ contract ScalabilityTest {
                 cool();
                 uint256 g = gasleft();
                 dao.batchPunishMembers(targets, t, "rule violation");
-                record(
-                    t == 1 ? "batch_penalty" : "batch_restriction",
-                    n, size, "batchPunishMembers", g - gasleft()
-                );
+                record(t == 1 ? "batch_penalty" : "batch_restriction", n, size, "batchPunishMembers", g - gasleft());
             }
         }
     }

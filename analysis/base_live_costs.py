@@ -21,11 +21,11 @@ predeploy, at the transaction's own block, what L1 fee it would charge.
 Agreement with the receipt validates the reconstruction that
 base_fee_history.py relies on to price the same transactions at other dates.
 
-Correction (R4): the previous version omitted l1Fee and priced ETH at a
-rounded 2,000 USD; ETH closed at 1,726.15 USD on 22 June 2026.
+Correction (December 2026): an earlier version of this script omitted l1Fee
+and priced ETH at a rounded 2,000 USD; ETH closed at 1,726.15 USD on 22 June 2026.
 
-Usage:  python3 analysis/base_live_costs.py         (version 1, the 22 transactions)
-        python3 analysis/base_live_costs.py --v2    (version 2, after deployment/v2 has run)
+Usage:  python3 analysis/base_live_costs.py         (the earlier deployment, 22 transactions)
+        python3 analysis/base_live_costs.py --v2    (the deployed contract, deployment/v2)
 """
 import statistics as st
 

@@ -1,16 +1,12 @@
-# ---------------------------------------------------------------
-# The public repository holds the research artefact only:
-# contracts, data, analysis scripts, figures, the gas harness.
-# ---------------------------------------------------------------
-paper/
-*.docx
-*.doc
-
-# Python
-venv/
-.venv/
+# Generated output
+/figures
 __pycache__/
 *.pyc
+analysis/.cache/
+
+# Python environments
+venv/
+.venv/
 .env
 
 # Node / Foundry build output
@@ -19,7 +15,10 @@ scalability/forge-out/
 scalability/cache/
 scalability/out/*.csv
 scalability/node_modules/
-analysis/.cache/
+
+# Office files
+*.docx
+*.doc
 
 # OS / editor
 .DS_Store
@@ -28,6 +27,3 @@ analysis/.cache/
 # Live-run secrets: private keys and commitment openings (never pushed)
 deployment/**/.env.local
 deployment/**/*.local.env
-
-# Claude Code project agents and settings (local only)
-.claude/

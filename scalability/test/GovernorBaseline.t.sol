@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
-import "../src/PnRDAO.sol";
+import "../src/PnRDAOv2.sol";
 import "../src/GovernorBaseline.sol";
 
 interface Vm2 {
@@ -54,39 +54,36 @@ contract GovernorBaselineTest {
 
     // --------------------------------------------------------------- PnR DAO
     function measurePnR() internal {
-        PnRDAO dao = new PnRDAO();
+        PnRDAOv2 dao = new PnRDAOv2();
         address a = address(dao.authNFT());
-        address p = address(dao.privNFT());
+        address p = address(dao.dealNFT());
         bytes memory data;
         uint256 g;
-
         for (uint256 i = 0; i < N; i++) {
             address m = addr(i);
-            data = abi.encodeCall(PnRDAO.simulateDKYC, (m));
+            bytes32 c = commitment(address(dao), i);
+            data = abi.encodeCall(PnRDAOv2.attest, (m, c));
             vm.cool(address(dao)); vm.cool(a); vm.cool(p);
             g = gasleft();
-            dao.simulateDKYC(m);
+            dao.attest(m, c);
             if (i == N - 1) record("PnR DAO", "verify identity", "member 10", g - gasleft(), data);
-
-            data = abi.encodeCall(PnRDAO.joinDAO, (keccak256(abi.encodePacked("id", i)), keccak256(abi.encodePacked("pv", i))));
+            data = abi.encodeCall(PnRDAOv2.joinDAO, (c));
             vm.prank(m);
             vm.cool(address(dao)); vm.cool(a); vm.cool(p);
             g = gasleft();
-            dao.joinDAO(keccak256(abi.encodePacked("id", i)), keccak256(abi.encodePacked("pv", i)));
+            dao.joinDAO(c);
             if (i == 0) record("PnR DAO", "join", "first member", g - gasleft(), data);
             if (i == N - 1) record("PnR DAO", "join", "member 10", g - gasleft(), data);
         }
-
-        data = abi.encodeCall(PnRDAO.createProposal, (addr(N - 1), "penalty", PnRDAO.ProposalType.REPUTATION_PENALTY, PnRDAO.PunishmentSeverity.WARNING, bytes32(0)));
+        data = abi.encodeCall(PnRDAOv2.createProposal, (addr(N - 1), "penalty", PnRDAOv2.ProposalType.REPUTATION_PENALTY, PnRDAOv2.PunishmentSeverity.WARNING, bytes32(0)));
         vm.prank(addr(0));
         vm.cool(address(dao)); vm.cool(a); vm.cool(p);
         g = gasleft();
-        dao.createProposal(addr(N - 1), "penalty", PnRDAO.ProposalType.REPUTATION_PENALTY, PnRDAO.PunishmentSeverity.WARNING, bytes32(0));
+        dao.createProposal(addr(N - 1), "penalty", PnRDAOv2.ProposalType.REPUTATION_PENALTY, PnRDAOv2.PunishmentSeverity.WARNING, bytes32(0));
         record("PnR DAO", "propose", "first proposal", g - gasleft(), data);
-
         for (uint256 i = 0; i < 7; i++) {
             bool support = i < 6;
-            data = abi.encodeCall(PnRDAO.vote, (1, support, noProof));
+            data = abi.encodeCall(PnRDAOv2.vote, (1, support, noProof));
             vm.prank(addr(i));
             vm.cool(address(dao)); vm.cool(a); vm.cool(p);
             g = gasleft();
@@ -95,13 +92,18 @@ contract GovernorBaselineTest {
             if (i == 1) record("PnR DAO", "vote", "later vote for", g - gasleft(), data);
             if (i == 6) record("PnR DAO", "vote", "first vote against", g - gasleft(), data);
         }
-
-        vm.warp(block.timestamp + 7 days + 1);
-        data = abi.encodeCall(PnRDAO.executeProposal, (1));
+        vm.warp(block.timestamp + dao.VOTING_PERIOD() + 1);
+        data = abi.encodeCall(PnRDAOv2.executeProposal, (1));
         vm.cool(address(dao)); vm.cool(a); vm.cool(p);
         g = gasleft();
         dao.executeProposal(1);
         record("PnR DAO", "execute", "passed (reputation penalty)", g - gasleft(), data);
+    }
+
+    function commitment(address dao, uint256 i) internal view returns (bytes32) {
+        bytes32 digest = keccak256(abi.encodePacked("synthetic test identity ", i, " | salt"));
+        bytes32 nonce = keccak256(abi.encodePacked("nonce", i));
+        return keccak256(abi.encode(keccak256("PnR-DAO identity commitment v1"), block.chainid, dao, digest, nonce));
     }
 
     // ------------------------------------------------- OpenZeppelin Governor

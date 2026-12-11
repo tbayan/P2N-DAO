@@ -1,15 +1,13 @@
-# PnR DAO v2 on Base mainnet: runbook
+# PnR DAO on Base mainnet: runbook
 
-`contracts/PnRDAOv2.sol` corrects the defects D1–D8 of the version-1 contract
-(see the main README). This folder holds everything needed to deploy it on Base
-mainnet and run its full lifecycle as real transactions: admission, deals
+This folder holds the scripts that deployed `contracts/PnRDAOv2.sol` on Base
+mainnet and ran its full lifecycle as real transactions: admission, deals
 (confirmed, claimed after silence, disputed and resolved by vote, refunded after
 expiry), punishment, and a removal with verified identity disclosure.
 
-The voting period and the challenge period of version 2 are both 24 hours
-(version 1: 7 and 3 days), so the whole lifecycle runs in two sessions one day
-apart. The two constants occupy the same bytes of code as in version 1, and no
-operation costs a different amount of gas because of them.
+The voting period and the challenge period are both 24 hours, so the whole
+lifecycle runs in two sessions one day apart. The length of a period does not
+change the gas of any operation.
 
 The scripts use [Foundry](https://getfoundry.sh) (`forge`, `cast`). They were
 rehearsed end to end on a local fork of Base mainnet before any real use: the

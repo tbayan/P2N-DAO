@@ -15,7 +15,7 @@ from datetime import datetime
 import matplotlib.dates as mdates
 from matplotlib.ticker import FuncFormatter
 
-from figstyle import plt, INK, GREY, L1, PNR, PNR_LIGHT, WIDTH
+from figstyle import plt, INK, GREY, L1, BASE_DARK, BASE_LIGHT, WIDTH
 from common import DATA, load_daily_prices, read_csv, save_figure
 
 eth = load_daily_prices("ETH")
@@ -39,8 +39,8 @@ def series(op):
     return xs, ys
 
 
-fig, ax = plt.subplots(figsize=(WIDTH, 2.6))
-for op, col in [("joinDAO", PNR_LIGHT), ("vote", PNR)]:
+fig, ax = plt.subplots(figsize=(WIDTH, 2.8))
+for op, col in [("joinDAO", BASE_LIGHT), ("vote", BASE_DARK)]:
     x, y = series(op)
     name = "Join" if op == "joinDAO" else "Vote"
     ax.plot(x, y, color=col, lw=0.8, label=f"{name} ({gas[op]:,} gas)")
@@ -56,5 +56,5 @@ ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
 ax.xaxis.set_minor_locator(mdates.MonthLocator(bymonth=[4, 10]))
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
 ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=3, handlelength=2.2, columnspacing=1.6)
-print("wrote", save_figure(fig, "figure5_fee_history.png"))
+print("wrote", save_figure(fig, "fig4_fee_history.png"))
 print("median L1 vote", m, "gas", gas["joinDAO"], gas["vote"])

@@ -1,18 +1,18 @@
 system,operation,state,tx_gas,execution_gas,calldata_bytes
-PnR DAO,join,first member,347545,325457,68
-PnR DAO,verify identity,member 10,46650,25434,36
-PnR DAO,join,member 10,313428,291352,68
-PnR DAO,propose,first proposal,191107,169003,228
-PnR DAO,vote,first vote for,78664,57052,132
-PnR DAO,vote,later vote for,61587,39975,132
-PnR DAO,vote,first vote against,78688,57088,132
-PnR DAO,execute,passed (reputation penalty),48388,27184,36
+PnR DAO,join,first member,324206,302630,36
+PnR DAO,verify identity,member 10,53073,31345,68
+PnR DAO,join,member 10,290101,268525,36
+PnR DAO,propose,first proposal,191229,169125,228
+PnR DAO,vote,first vote for,78677,57065,132
+PnR DAO,vote,later vote for,61600,39988,132
+PnR DAO,vote,first vote against,78701,57101,132
+PnR DAO,execute,passed (reputation penalty),58063,36859,36
 OZ Governor,join (mint),first member,146117,124901,36
 OZ Governor,join (self-delegate),first member,96067,74851,36
 OZ Governor,join (mint),member 10,92659,71443,36
 OZ Governor,join (self-delegate),member 10,96162,74946,36
-OZ Governor,propose,first proposal,99779,76419,452
+OZ Governor,propose,first proposal,99771,76411,452
 OZ Governor,vote,first vote for,84948,63232,68
 OZ Governor,vote,later vote for,67871,46155,68
 OZ Governor,vote,first vote against,84950,63246,68
-OZ Governor,execute,passed (no-op call),80288,56932,388
+OZ Governor,execute,passed (no-op call),80280,56924,388

@@ -7,10 +7,9 @@ public RPC endpoint, so the date, gas used, gas price and fee all come from
 the chain itself. Each fee is priced in USD at the daily price of the day the
 transaction was mined.
 
-Correction (R4, December 2026). An earlier version of this script dated the
+Correction (December 2026). An earlier version of this script dated the
 Ethereum transactions by subtracting the explorer's relative "Age" column from
-a fixed reference date of 15 March 2024, priced POL at a fixed 1.00 USD, and
-the manuscript therefore stated a January-March 2024 collection window. The
+a fixed reference date of 15 March 2024 and priced POL at a fixed 1.00 USD. The
 transactions were in fact mined between June 2024 and October 2025. This
 version takes every date from the block timestamp and every price from the
 day of execution.
@@ -18,7 +17,7 @@ day of execution.
 Outputs:
   data/baseline/baseline_transactions_enriched.csv   one row per transaction
   data/baseline/summary_statistics.csv               per DAO and per network
-  figures/figure1_cost_comparison.png  (fee and gas per vote, with the PnR votes)
+  figures/fig2_vote_costs.png  (fee and gas per vote, with the PnR votes)
 
 Usage:  python3 analysis/baseline_costs.py [--refresh]
 """
@@ -64,7 +63,10 @@ def enrich(refresh=False):
                 continue  # BaseScan exports list every call; keep only votes
             h = src["Transaction Hash"].strip()
             if h in cache:
-                rows.append(cache[h])
+                r = cache[h]                      # chain data cached; price from the current price file
+                p = price[r["native"]][r["timestamp_utc"][:10]]
+                r["price_usd"], r["fee_usd"] = p, f"{float(r['fee_native']) * p:.8f}"
+                rows.append(r)
                 continue
             rc = rpc(chain, "eth_getTransactionReceipt", [h])
             bn = int(rc["blockNumber"], 16)
@@ -130,11 +132,17 @@ def figures(rows, summ):
     """Figure 2 of the paper: every vote of the comparison set and the PnR
     votes on Base. (a) fee per vote, log scale; (b) gas per vote. Each dot is
     one transaction; the short vertical bar marks the median. Colours mark the
-    chain. Arbitrum One charges L1 data cost in L2 gas, so its gas is left out."""
+    chain, and the PnR DAO's own votes are drawn larger in the accent colour.
+    Arbitrum One charges L1 data cost in L2 gas, so its gas is left out. The
+    PnR votes are those of the live run (data/base_live/v2_*), or of the earlier
+    deployment until that run has been priced."""
     import matplotlib.lines as mlines
     from matplotlib.ticker import FuncFormatter
     from figstyle import INK, L1, ARB, BASE, PNR, WIDTH, panel_label
-    live = [r for r in read_csv(DATA / "base_live" / "base_live_transactions_enriched.csv") if r["operation"] == "vote"]
+    run = DATA / "base_live" / "v2_transactions_enriched.csv"
+    if not run.exists():
+        run = DATA / "base_live" / "base_live_transactions_enriched.csv"
+    live = [r for r in read_csv(run) if r["operation"] == "vote"]
     sets = [("MakerDAO", L1, "MakerDAO"), ("Compound", L1, "Compound"), ("Uniswap", L1, "Uniswap"),
             ("Arbitrum DAO", ARB, "Arbitrum DAO"), ("Seamless", BASE, "Seamless (Base)"),
             ("Moonwell", BASE, "Moonwell (Base)")]
@@ -142,24 +150,27 @@ def figures(rows, summ):
               for lab, c, key in sets if any(r["dao"] == key for r in rows)]
     groups.append(("PnR DAO (this work)", PNR, live, "paid_fee_usd"))
     rng = np.random.default_rng(7)
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(WIDTH, 2.55), sharey=True,
-                                 gridspec_kw={"width_ratios": [1.25, 1], "wspace": 0.07})
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(WIDTH, 3.0), sharey=True,
+                                 gridspec_kw={"width_ratios": [1.25, 1], "wspace": 0.11})
     n = len(groups)
     for i, (lab, c, g, col) in enumerate(groups):
         y = n - 1 - i
-        jit = rng.uniform(-0.2, 0.2, len(g))
+        ours = lab.startswith("PnR")
+        size, alpha = (18, 0.95) if ours else (9, 0.6)
+        jit = rng.uniform(-0.22, 0.22, len(g))
         fee = np.array([float(r[col]) for r in g])
-        a1.scatter(fee, y + jit, s=5, color=c, alpha=0.6, linewidths=0, zorder=2)
-        a1.plot([np.median(fee)] * 2, [y - 0.32, y + 0.32], color=INK, lw=1.1, zorder=3)
+        a1.scatter(fee, y + jit, s=size, color=c, alpha=alpha, linewidths=0, zorder=2)
+        a1.plot([np.median(fee)] * 2, [y - 0.34, y + 0.34], color=INK, lw=1.3, zorder=3)
         if lab != "Arbitrum DAO":
             gas = np.array([int(r["gas_used"]) for r in g])
-            a2.scatter(gas, y + jit, s=5, color=c, alpha=0.6, linewidths=0, zorder=2)
-            a2.plot([np.median(gas)] * 2, [y - 0.32, y + 0.32], color=INK, lw=1.1, zorder=3)
+            a2.scatter(gas, y + jit, s=size, color=c, alpha=alpha, linewidths=0, zorder=2)
+            a2.plot([np.median(gas)] * 2, [y - 0.34, y + 0.34], color=INK, lw=1.3, zorder=3)
     a1.set_yticks(range(n), [g[0] for g in reversed(groups)])
     a1.set_ylim(-0.6, n - 0.4)
     a1.set_xscale("log")
+    a1.set_xlim(2.5e-4, 12)
     a1.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
-    a1.set_xlabel("Fee per vote (USD)")
+    a1.set_xlabel("Fee per vote (USD, log scale)")
     a2.set_xlim(40_000, 200_000)
     a2.set_xticks([50_000, 100_000, 150_000, 200_000])
     a2.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
@@ -167,12 +178,12 @@ def figures(rows, summ):
     a2.tick_params(axis="y", length=0)
     panel_label(a1, "a")
     panel_label(a2, "b")
-    dot = lambda c, l: mlines.Line2D([], [], ls="none", marker="o", ms=4, color=c, label=l)
+    dot = lambda c, l, ms=4.5: mlines.Line2D([], [], ls="none", marker="o", ms=ms, color=c, label=l)
     fig.legend(handles=[dot(L1, "Ethereum mainnet"), dot(ARB, "Arbitrum One"), dot(BASE, "Base"),
-                        dot(PNR, "PnR DAO on Base"),
-                        mlines.Line2D([], [], ls="none", marker="|", ms=8, mew=1.1, color=INK, label="Median")],
-               loc="upper center", ncol=5, bbox_to_anchor=(0.5, -0.02), handletextpad=0.3, columnspacing=1.4)
-    save_figure(fig, "figure1_cost_comparison.png")
+                        dot(PNR, "PnR DAO on Base", 6),
+                        mlines.Line2D([], [], ls="none", marker="|", ms=9, mew=1.3, color=INK, label="Median")],
+               loc="upper center", ncol=5, bbox_to_anchor=(0.5, -0.0), handletextpad=0.3, columnspacing=1.5)
+    save_figure(fig, "fig2_vote_costs.png")
     plt.close(fig)
 
 

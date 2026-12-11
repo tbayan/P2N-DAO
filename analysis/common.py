@@ -15,8 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-FIGURES = ROOT / "figures"
-PAPER = ROOT / "paper"  # local manuscript folder; not part of the public repository
+FIGURES = ROOT / "figures"   # generated output, not tracked
 
 # Public endpoints, tried in order. Some load-balanced public nodes return
 # null for receipts they have not indexed, so a null answer to a query that
@@ -99,14 +98,12 @@ def write_csv(path, rows, fields=None):
 
 
 def save_figure(fig, name, **kw):
-    """Write a figure to figures/ and, when the local manuscript folder
-    exists, copy it there as well so LaTeX picks up the same file."""
+    """Write a figure to figures/ as PNG (600 dpi) and as vector PDF."""
     FIGURES.mkdir(exist_ok=True)
-    path = FIGURES / name
-    fig.savefig(path, **kw)
-    if PAPER.is_dir():
-        shutil.copy2(path, PAPER / name)
-    return path
+    stem = FIGURES / Path(name).stem
+    fig.savefig(stem.with_suffix(".png"), **kw)
+    fig.savefig(stem.with_suffix(".pdf"), **kw)
+    return stem.with_suffix(".png")
 
 
 # ---------------------------------------------------------------- prices

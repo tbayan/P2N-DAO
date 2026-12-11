@@ -14,13 +14,13 @@ interface Vm3 {
     function toString(uint256) external pure returns (string memory);
 }
 
-/// Tests that PnRDAOv2 corrects defects D1-D8 of version 1, and measures the
-/// gas of every v2 operation the way test_GovernorBaseline measures v1 and the
-/// OpenZeppelin governor: cold storage, intrinsic and calldata cost included.
+/// Checks the rules of the PnR DAO contract (admission with an attested
+/// commitment, no return after removal, no self-deal, buyer protection,
+/// dispute resolution and refunds, disclosure only after a vote and only with
+/// a valid opening, constant-time removal, a token only the DAO can burn).
 /// Run with: forge test --match-contract PnRDAOv2Test
 contract PnRDAOv2Test {
     Vm3 constant vm = Vm3(address(uint160(uint256(keccak256("hevm cheat code")))));
-    string constant OUT = "out/v2_gas.csv";
     uint256 constant N = 10;
     bytes32[] private noProof;
 
@@ -53,15 +53,6 @@ contract PnRDAOv2Test {
         vm.cool(address(dao));
         vm.cool(auth);
         vm.cool(dnft);
-    }
-
-    function calldataGas(bytes memory data) internal pure returns (uint256 g) {
-        for (uint256 i = 0; i < data.length; i++) g += data[i] == 0 ? 4 : 16;
-    }
-
-    function record(string memory op, string memory state, uint256 execGas, bytes memory data) internal {
-        vm.writeLine(OUT, string(abi.encodePacked(op, ",", state, ",", vm.toString(execGas + 21000 + calldataGas(data)), ",",
-            vm.toString(execGas), ",", vm.toString(data.length))));
     }
 
     function freshDAO(uint256 n) internal {
@@ -241,116 +232,5 @@ contract PnRDAOv2Test {
         vm.prank(addr(0));
         (bool ok, ) = auth.call(abi.encodeWithSignature("burn(uint256)", 1));
         check(!ok, "member could burn its token");
-    }
-
-    // ------------------------------------------------------------ gas table
-    function test_V2Gas() public {
-        vm.writeFile(OUT, "");
-        vm.writeLine(OUT, "operation,state,tx_gas,execution_gas,calldata_bytes");
-        dao = new PnRDAOv2();
-        auth = address(dao.authNFT());
-        dnft = address(dao.dealNFT());
-        bytes memory data;
-        uint256 g;
-
-        for (uint256 i = 0; i < N; i++) {
-            data = abi.encodeCall(PnRDAOv2.attest, (addr(i), commitment(i)));
-            cool(); g = gasleft();
-            dao.attest(addr(i), commitment(i));
-            if (i == N - 1) record("attest (verify identity)", "member 10", g - gasleft(), data);
-            data = abi.encodeCall(PnRDAOv2.joinDAO, (commitment(i)));
-            vm.prank(addr(i));
-            cool(); g = gasleft();
-            dao.joinDAO(commitment(i));
-            if (i == 0) record("join", "first member", g - gasleft(), data);
-            if (i == N - 1) record("join", "member 10", g - gasleft(), data);
-            vm.deal(addr(i), 100 ether);
-        }
-
-        // Proposals: a removal with disclosure against member 9, and a penalty.
-        data = abi.encodeCall(PnRDAOv2.createProposal, (addr(9), "remove and disclose", PnRDAOv2.ProposalType.REMOVE_MEMBER, PnRDAOv2.PunishmentSeverity.IDENTITY_REVEAL, bytes32(0)));
-        vm.prank(addr(0));
-        cool(); g = gasleft();
-        dao.createProposal(addr(9), "remove and disclose", PnRDAOv2.ProposalType.REMOVE_MEMBER, PnRDAOv2.PunishmentSeverity.IDENTITY_REVEAL, bytes32(0));
-        record("propose", "removal with disclosure", g - gasleft(), data);
-        for (uint256 i = 0; i < 6; i++) {
-            data = abi.encodeCall(PnRDAOv2.vote, (1, true, noProof));
-            vm.prank(addr(i));
-            cool(); g = gasleft();
-            dao.vote(1, true, noProof);
-            if (i == 0) record("vote", "first vote for", g - gasleft(), data);
-            if (i == 1) record("vote", "later vote for", g - gasleft(), data);
-        }
-
-        // Deals: one confirmed, one claimed after silence, one disputed, one expired.
-        data = abi.encodeCall(PnRDAOv2.createDeal, (addr(1), "service", block.timestamp + 10 days, 1, bytes32(0)));
-        vm.prank(addr(0));
-        cool(); g = gasleft();
-        dao.createDeal{value: 1 ether}(addr(1), "service", block.timestamp + 10 days, 1, bytes32(0));
-        record("create deal", "first deal", g - gasleft(), data);
-        vm.prank(addr(2));
-        dao.createDeal{value: 1 ether}(addr(3), "service", block.timestamp + 10 days, 1, bytes32(0));
-        vm.prank(addr(4));
-        dao.createDeal{value: 1 ether}(addr(5), "service", block.timestamp + 10 days, 2, bytes32(0));
-        vm.prank(addr(6));
-        dao.createDeal{value: 1 ether}(addr(7), "service", block.timestamp + 1 hours, 1, bytes32(0));
-
-        data = abi.encodeCall(PnRDAOv2.markDelivered, (1));
-        vm.prank(addr(1));
-        cool(); g = gasleft();
-        dao.markDelivered(1);
-        record("mark delivered", "", g - gasleft(), data);
-        data = abi.encodeCall(PnRDAOv2.confirmDeal, (1));
-        vm.prank(addr(0));
-        cool(); g = gasleft();
-        dao.confirmDeal(1);
-        record("confirm deal (buyer)", "", g - gasleft(), data);
-
-        vm.prank(addr(3));
-        dao.markDelivered(2);
-
-        data = abi.encodeCall(PnRDAOv2.initiateDealDispute, (3, "late delivery"));
-        vm.prank(addr(4));
-        cool(); g = gasleft();
-        dao.initiateDealDispute(3, "late delivery");
-        record("initiate dispute", "", g - gasleft(), data);
-        data = abi.encodeCall(PnRDAOv2.proposeDisputeResolution, (3, true, "refund the buyer"));
-        vm.prank(addr(2));
-        cool(); g = gasleft();
-        dao.proposeDisputeResolution(3, true, "refund the buyer");
-        record("propose dispute resolution", "", g - gasleft(), data);
-        for (uint256 i = 0; i < 6; i++) {
-            vm.prank(addr(i));
-            dao.vote(2, true, noProof);
-        }
-
-        vm.warp(block.timestamp + dao.VOTING_PERIOD() + 1);
-
-        data = abi.encodeCall(PnRDAOv2.claimPayment, (2));
-        vm.prank(addr(3));
-        cool(); g = gasleft();
-        dao.claimPayment(2);
-        record("claim payment (seller, buyer silent)", "", g - gasleft(), data);
-
-        data = abi.encodeCall(PnRDAOv2.refundExpired, (4));
-        vm.prank(addr(6));
-        cool(); g = gasleft();
-        dao.refundExpired(4);
-        record("refund expired deal", "", g - gasleft(), data);
-
-        data = abi.encodeCall(PnRDAOv2.executeProposal, (1));
-        cool(); g = gasleft();
-        dao.executeProposal(1);
-        record("execute", "removal with disclosure", g - gasleft(), data);
-
-        data = abi.encodeCall(PnRDAOv2.executeProposal, (2));
-        cool(); g = gasleft();
-        dao.executeProposal(2);
-        record("execute", "dispute resolution (refund)", g - gasleft(), data);
-
-        data = abi.encodeCall(PnRDAOv2.submitOpening, (addr(9), digest(9), nonce(9)));
-        cool(); g = gasleft();
-        dao.submitOpening(addr(9), digest(9), nonce(9));
-        record("submit opening", "", g - gasleft(), data);
     }
 }

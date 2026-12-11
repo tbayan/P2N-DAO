@@ -36,8 +36,8 @@ contract MemberVotesNFT is ERC721, Ownable, EIP712, ERC721Votes {
 }
 
 /// OpenZeppelin Governor (Wizard pattern, 4.9). The voting period is in blocks
-/// because ERC721Votes uses the block-number clock: 302,400 Base blocks of
-/// two seconds is seven days, the PnR DAO's VOTING_PERIOD.
+/// because ERC721Votes uses the block-number clock; its length does not change
+/// the gas of any operation measured here.
 contract GovernorBaseline is Governor, GovernorSettings, GovernorCountingSimple, GovernorVotes, GovernorVotesQuorumFraction {
     constructor(IVotes token)
         Governor("GovernorBaseline")

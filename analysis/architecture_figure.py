@@ -1,115 +1,99 @@
 #!/usr/bin/env python3
-"""Figure 1 of the paper: architecture of the PnR DAO model.
+"""Figure 1 of the paper: architecture of the PnR DAO, read from left to right.
 
-Read from bottom to top: the onboarding flow (steps 1 to 3), the contract
-suite deployed on Base (the two NFT contracts and the governance layer), and
-the Base rollup that settles to Ethereum. Thin black outlines and arrows;
-shading carries one piece of information: yellow for this work's
-contributions, blue for the foundations the design builds on.
-
-Outputs figures/figure_architecture.pdf (vector) and figure_architecture.png
-(600 dpi, white background), copied to paper/ when that folder exists.
-Drawn at the 6.5 in text width, so type prints at its true size.
+Three zones: what stays off-chain (the participant, the DKYC verifier and the
+opening of each identity commitment), the contracts on Base, and the Ethereum
+mainnet that Base settles to. Red arrows trace the identity commitment C_i from
+admission to disclosure; the numbers match the steps given in the caption.
+Drawn with matplotlib in the shared style; coordinates are in inches.
 """
-from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
-from figstyle import plt, INK, GREY
+from figstyle import plt, INK, GREY, PNR, TINT_OFF, TINT_BASE, TINT_L1, WIDTH
 from common import save_figure
 
-OURS = "#fbe8c0"        # this work: light yellow
-BASIS = "#dbe7f3"       # foundations: light blue
-LW = 0.8
-
-W, H = 6.5, 4.55
-fig = plt.figure(figsize=(W, H))
+H = 2.42
+fig = plt.figure(figsize=(WIDTH, H))
 ax = fig.add_axes([0, 0, 1, 1])
-ax.set_xlim(0, W)
+ax.set_xlim(0, WIDTH)
 ax.set_ylim(0, H)
-ax.set_aspect("equal")
 ax.axis("off")
 
-
-def box(x, y, w, h, fill, lw=LW, ls="solid", edge=INK):
-    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.04",
-                                linewidth=lw, edgecolor=edge, facecolor=fill, linestyle=ls))
-    return x + w / 2
+EDGE_OFF, EDGE_BASE = "#b9b9b4", "#86bba6"
+TOKEN_FILL = "#cfe6dc"
+TOP = 2.10                                    # top of the zones
 
 
-def arrow(x1, y1, x2, y2, both=False):
-    ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="<|-|>" if both else "-|>",
-                                 mutation_scale=7, linewidth=LW, color=INK, shrinkA=0, shrinkB=0))
+def zone(x0, x1, tint, title):
+    ax.add_patch(FancyBboxPatch((x0, 0.04), x1 - x0, TOP - 0.04, boxstyle="round,pad=0,rounding_size=0.06",
+                                fc=tint, ec="none", zorder=0))
+    ax.text((x0 + x1) / 2, TOP + 0.15, title, ha="center", va="center", fontsize=9.5, color=INK)
 
 
-def txt(x, y, s, size=9, ha="center", va="center", color=INK):
-    ax.text(x, y, s, fontsize=size, ha=ha, va=va, color=color)
+def text_block(cx, cy, title, lines, step=0.155):
+    n = 1 + len(lines)
+    top = cy + step * (n - 1) / 2
+    if title:
+        ax.text(cx, top, title, ha="center", va="center", fontsize=9, fontweight="bold", color=INK, zorder=3)
+    for k, line in enumerate(lines, start=1 if title else 0):
+        ax.text(cx, top - k * step, line, ha="center", va="center", fontsize=8.5, color=INK, zorder=3)
 
 
-def step(x, y, n):
-    ax.add_patch(Circle((x, y), 0.075, facecolor="white", edgecolor=INK, lw=0.6))
-    txt(x, y - 0.005, str(n), size=7.5)
+def box(x, y, edge, title, lines, fill="white"):
+    (x0, x1), (y0, y1) = x, y
+    ax.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, boxstyle="round,pad=0,rounding_size=0.035",
+                                fc=fill, ec=edge, lw=0.7, zorder=2))
+    text_block((x0 + x1) / 2, (y0 + y1) / 2, title, lines)
 
 
-XL, XR = 0.30, 6.20
-MID = (XL + XR) / 2
+def arrow(p, q, colour=GREY, lw=0.8):
+    ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=7, lw=lw, color=colour,
+                                 shrinkA=0, shrinkB=0, zorder=4))
 
-# Ethereum and Base -------------------------------------------------------
-box(XL, 4.13, XR - XL, 0.36, BASIS)
-txt(MID, 4.31, "Ethereum mainnet: settlement and security", 10)
-box(XL, 3.45, XR - XL, 0.38, BASIS)
-txt(MID, 3.64, "Base: Layer 2 optimistic rollup", 10)
-txt(XR - 0.12, 3.64, "contracts live and source-verified", 8, ha="right")
-arrow(MID, 3.83, MID, 4.13)
-txt(MID + 0.10, 3.98, "transaction data and state commitments", 8, ha="left")
 
-# Contract suite on Base --------------------------------------------------
-box(XL, 1.33, XR - XL, 1.84, "white", lw=0.6, ls=(0, (4, 2.5)), edge=GREY)
-txt(XL + 0.12, 3.03, "PnRDAO contract suite on Base", 8.5, ha="left")
-arrow(MID, 3.17, MID, 3.45)
+def step(x, y, n, colour=INK):
+    ax.text(x, y, f"({n})", ha="center", va="center", fontsize=8.5, color=colour, zorder=5)
 
-c1 = box(0.50, 2.30, 2.65, 0.58, OURS)
-txt(c1, 2.69, r"$NFT_{auth}$ (ERC-721)", 9.5)
-txt(c1, 2.45, "soulbound, one per verified address", 8.5)
-c2 = box(3.35, 2.30, 2.65, 0.58, OURS)
-txt(c2, 2.69, r"$NFT_{deal}$ (ERC-1155)", 9.5)
-txt(c2, 2.45, r"deal records, types $T_1$ to $T_5$", 8.5)
-arrow(c1, 2.12, c1, 2.30, both=True)
-arrow(c2, 2.12, c2, 2.30, both=True)
 
-box(0.50, 1.43, 5.50, 0.69, BASIS)
-txt(0.66, 1.96, "PnR governance", 9.5, ha="left")
-txt(1.70, 1.96, "one member, one vote", 8.5, ha="left")
-for x, top, sub in ((1.55, r"reputation $R_i(t)$", "starts at 100"),
-                    (3.25, "graduated punishment", "warning, restriction, removal"),
-                    (4.95, "conditional identity", "disclosure by vote")):
-    txt(x, 1.71, top, 8.5)
-    txt(x, 1.53, sub, 8)
+# ------------------------------------------------------------------ layout
+OFFZ, BASZ, ETHZ = (0.04, 1.42), (1.52, 5.12), (5.24, 6.46)
+OFFX = (0.12, 1.34)                  # off-chain boxes
+C1, C2 = (1.70, 3.24), (3.46, 4.98)  # DAO functions; token contracts and deals
+RA, RB, RC = (1.58, 1.98), (0.84, 1.40), (0.14, 0.62)
+mid = lambda r: (r[0] + r[1]) / 2
 
-# Onboarding --------------------------------------------------------------
-oy, oh = 0.36, 0.54
-b1 = box(XL, oy, 1.55, oh, OURS)
-txt(b1, oy + 0.36, "participants", 9.5)
-txt(b1, oy + 0.16, r"$ID_1, \ldots, ID_n$", 8.5)
-b2 = box(2.42, oy, 1.42, oh, OURS)
-txt(b2, oy + 0.36, "DKYC", 9.5)
-txt(b2, oy + 0.16, "and Sybil check", 8.5)
-b3 = box(4.36, oy, XR - 4.36, oh, OURS)
-txt(b3, oy + 0.36, "wallet and commitment", 9.5)
-txt(b3, oy + 0.16, r"$C_i = com(ID_i;\, r_i)$", 8.5)
+zone(*OFFZ, TINT_OFF, "Off-chain")
+zone(*BASZ, TINT_BASE, "Base, an Ethereum rollup (L2)")
+zone(*ETHZ, TINT_L1, "Ethereum (L1)")
 
-ym = oy + oh / 2
-arrow(XL + 1.55, ym, 2.42, ym)
-step((XL + 1.55 + 2.42) / 2, ym + 0.15, 1)
-arrow(3.84, ym, 4.36, ym)
-step((3.84 + 4.36) / 2, ym + 0.15, 2)
-arrow(b3, oy + oh, b3, 1.33)
-step(b3 - 0.17, 1.11, 3)
-txt(b3 - 0.30, 1.11, r"mint $NFT_{auth}$", 8.5, ha="right")
+box(OFFX, RA, EDGE_OFF, "Participant", ["identity $ID_i$, address $U_i$"])
+box(OFFX, RB, EDGE_OFF, "DKYC verifier", ["checks $ID_i$; one", "address per person"])
+box(OFFX, RC, EDGE_OFF, "Opening of $C_i$", ["$(h_i, r_i)$, kept off-chain"])
 
-# Key ---------------------------------------------------------------------
-ax.add_patch(Rectangle((1.25, 0.07), 0.26, 0.13, facecolor=OURS, edgecolor=INK, lw=0.6))
-txt(1.59, 0.135, "this work", 8.5, ha="left")
-ax.add_patch(Rectangle((2.55, 0.07), 0.26, 0.13, facecolor=BASIS, edgecolor=INK, lw=0.6))
-txt(2.89, 0.135, "foundations (PnR paradigm, L1 and L2 infrastructure)", 8.5, ha="left")
+box(C1, RA, EDGE_BASE, "Admission", ["attest($U_i$, $C_i$), joinDAO($C_i$)"])
+box(C1, RB, EDGE_BASE, "Governance", ["proposals and votes;", "reputation, punishment"])
+box(C1, RC, EDGE_BASE, "Disclosure", ["opening checked against $C_i$"])
+box(C2, RA, EDGE_BASE, "$NFT_{auth}$", ["ERC-721, soulbound"], TOKEN_FILL)
+box(C2, RB, EDGE_BASE, "Deals and disputes", ["escrow; disputes", "resolved by vote"])
+box(C2, RC, EDGE_BASE, "$NFT_{deal}$", ["ERC-1155, deal records"], TOKEN_FILL)
 
-print("wrote", save_figure(fig, "figure_architecture.pdf"))
-print("wrote", save_figure(fig, "figure_architecture.png", dpi=600))
+text_block(mid(ETHZ), mid(RB) + 0.05, "Settlement", ["transaction data", "and state", "commitments", "of Base"])
+
+# ------------------------------------------------------------------ arrows
+ocx = mid(OFFX)
+arrow((ocx, RA[0]), (ocx, RB[1]))                                    # (1) identity checked
+step(ocx + 0.14, mid((RB[1], RA[0])), 1)
+arrow((OFFX[1], RB[1] - 0.10), (C1[0], RA[0] + 0.05), PNR, 0.9)       # (2) attestation with C_i
+step(1.605, RB[1] - 0.06, 2, PNR)
+arrow((OFFX[1], mid(RA) + 0.08), (C1[0], mid(RA) + 0.08), PNR, 0.9)  # (3) join with C_i
+step(mid((OFFX[1], C1[0])), mid(RA) + 0.19, 3, PNR)
+arrow((mid(C1), RB[0]), (mid(C1), RC[1]), PNR, 0.9)                  # (4) removal vote passes
+step(mid(C1) + 0.14, mid((RC[1], RB[0])), 4, PNR)
+arrow((OFFX[1], mid(RC)), (C1[0], mid(RC)), PNR, 0.9)                # (5) opening submitted
+step(mid((OFFX[1], C1[0])), mid(RC) + 0.11, 5, PNR)
+arrow((C1[1], mid(RA)), (C2[0], mid(RA)))                            # mint the membership token
+arrow((C1[1], mid(RB)), (C2[0], mid(RB)))                            # disputes resolved by vote
+arrow((mid(C2), RB[0]), (mid(C2), RC[1]))                            # deal records
+arrow((BASZ[1] - 0.05, mid(RB)), (ETHZ[0] + 0.10, mid(RB)))           # Base settles to Ethereum
+
+print("wrote", save_figure(fig, "fig1_architecture.png"))

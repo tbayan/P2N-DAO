@@ -1,7 +1,7 @@
-# PnR DAO v1 on Base mainnet
+# Earlier deployment (22 June 2026)
 
-Version 1 (`contracts/PnRDAO.sol`) was deployed from Remix on 22 June 2026 and
-verified on BaseScan and Sourcify (exact match):
+The earlier contract (`contracts/PnRDAO.sol`) was deployed from Remix on 22 June
+2026 and verified on BaseScan and Sourcify (exact match):
 
 | Contract | Address |
 |---|---|
@@ -14,8 +14,8 @@ The two proposals they left open (a warning and a restriction) were executed on
 10 December 2026 with `execute_open_proposals.sh`; the two receipts are in
 `transactions.csv` (47,853 and 57,912 gas).
 
-`fork_checks.sh` reproduces the defects D1–D8 listed in the main README against
-a local fork of Base mainnet at block 64,633,276, using the live contract and
-its state; nothing is sent to the real chain. `fork_checks.log` is the output
-of the run reported in the paper. Version 2 (`contracts/PnRDAOv2.sol`,
-`deployment/v2/`) corrects them.
+`fork_checks.sh` runs, against a local fork of Base mainnet at block 64,633,276
+with the live contract and its state, the behaviours of this contract that the
+current one changes; nothing is sent to the real chain. `fork_checks.log` is its
+output. `execute_open_proposals.sh` uses the helpers and key file of
+`deployment/v2`.
