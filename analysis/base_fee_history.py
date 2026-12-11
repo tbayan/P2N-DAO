@@ -34,12 +34,14 @@ START = datetime(2024, 3, 14, tzinfo=timezone.utc)   # Base activated blob posti
 END = datetime(2026, 11, 30, tzinfo=timezone.utc)
 SAMPLE_EVERY_DAYS = 2
 SAMPLES = DATA / "base_fees" / "base_fee_samples.csv"
-RUN_DAY = "2026-06-22"
+LIVE = DATA / "base_live" / "v2_transactions_enriched.csv"   # the live run of the deployed contract
+RUN_DAY = "2026-12-10"
+TX_SET = "deployed-2026-12"   # which live transactions the cached L1 fees belong to
 
 
 def representative_txs():
     """One live transaction per operation: the one with median gas."""
-    rows = read_csv(DATA / "base_live" / "base_live_transactions_enriched.csv")
+    rows = read_csv(LIVE)
     ops = {}
     for r in rows:
         ops.setdefault(r["operation"], []).append(r)
@@ -64,17 +66,23 @@ def main():
     rep = representative_txs()
     ops = sorted(rep)
     done = {r["sample_utc"]: r for r in read_csv(SAMPLES)} if SAMPLES.exists() else {}
-    rows = list(done.values())
+    rows = [r for r in done.values() if r.get("l1_tx_set") == TX_SET]
     for t in sample_times():
         key = t.strftime("%Y-%m-%d %H:%M:%S")
-        if key in done:
+        if key in done and done[key].get("l1_tx_set") == TX_SET:
             continue
-        block = base_block_at(t.timestamp())
-        fh = rpc("base", "eth_feeHistory", ["0x400", hex(block), [50]])
-        base = [int(x, 16) for x in fh["baseFeePerGas"][:-1]]
-        tips = [int(x[0], 16) for x in fh["reward"]]
-        row = {"sample_utc": key, "block": block, "base_fee_median_gwei": f"{st.median(base) / 1e9:.6f}",
-               "base_fee_max_gwei": f"{max(base) / 1e9:.6f}", "tip_median_gwei": f"{st.median(tips) / 1e9:.6f}"}
+        if key in done:          # fee market already sampled; only the L1 fees are for other transactions
+            old = done[key]
+            block = int(old["block"])
+            row = {k: old[k] for k in ("sample_utc", "block", "base_fee_median_gwei", "base_fee_max_gwei", "tip_median_gwei")}
+        else:
+            block = base_block_at(t.timestamp())
+            fh = rpc("base", "eth_feeHistory", ["0x400", hex(block), [50]])
+            base = [int(x, 16) for x in fh["baseFeePerGas"][:-1]]
+            tips = [int(x[0], 16) for x in fh["reward"]]
+            row = {"sample_utc": key, "block": block, "base_fee_median_gwei": f"{st.median(base) / 1e9:.6f}",
+                   "base_fee_max_gwei": f"{max(base) / 1e9:.6f}", "tip_median_gwei": f"{st.median(tips) / 1e9:.6f}"}
+        row["l1_tx_set"] = TX_SET
         for op in ops:
             l1 = int(rpc("base", "eth_call", [{"to": BASE_GAS_PRICE_ORACLE,
                                                 "data": abi_bytes_call(GET_L1_FEE, rep[op]["unsigned"])}, hex(block)]), 16)
@@ -96,7 +104,7 @@ def pct(xs, q):
 
 def summarise(rows, rep=None):
     eth = load_daily_prices("ETH")
-    live = read_csv(DATA / "base_live" / "base_live_transactions_enriched.csv")
+    live = read_csv(LIVE)
     if rep is None:
         rep = {}
         for r in live:
@@ -117,11 +125,11 @@ def summarise(rows, rep=None):
                     "p95_usd": f"{pct(usd, .95):.5f}", "max_usd": f"{max(usd):.5f}",
                     "max_on": dates[usd.index(max(usd))],
                     "share_below_1_cent": f"{sum(u < 0.01 for u in usd) / len(usd):.4f}",
-                    "june_2026_median_usd": f"{st.median(run):.5f}" if run else ""})
+                    "run_month_median_usd": f"{st.median(run):.5f}" if run else ""})
     write_csv(DATA / "base_live" / "pnr_cost_distribution.csv", out)
     for o in out:
         print(f"{o['operation']:<20} gas {o['gas']:>7,}  median ${o['median_usd']}  p5-p95 ${o['p05_usd']}-{o['p95_usd']}"
-              f"  max ${o['max_usd']} ({o['max_on']})  <1c {float(o['share_below_1_cent']):.1%}  Jun-2026 ${o['june_2026_median_usd']}")
+              f"  max ${o['max_usd']} ({o['max_on']})  <1c {float(o['share_below_1_cent']):.1%}  run month ${o['run_month_median_usd']}")
 
 
 if __name__ == "__main__":

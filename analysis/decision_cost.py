@@ -32,6 +32,33 @@ def harness_gas():
             "vote_later": g[("vote", "later vote for")], "execute": g[("execute", "passed (reputation penalty)")]}
 
 
+# Live transactions made from the same storage state as each harness
+# measurement (session, step in data/base_live/pnr_v2_transactions.csv).
+SAME_STATE = [("verify identity", "member 10", 1, 2), ("join", "first member", 1, 5),
+              ("join", "member 10", 1, 6), ("propose", "first proposal", 1, 17),
+              ("vote", "first vote for", 1, 20), ("vote", "later vote for", 1, 21),
+              ("vote", "first vote against", 1, 23), ("execute", "passed (reputation penalty)", 2, 3)]
+
+
+def harness_agreement():
+    """Gas of the harness (calldata included) against the live receipt of the
+    transaction made from the same storage state; writes one row per pair."""
+    h = {(r["operation"], r["state"]): int(r["tx_gas"])
+         for r in read_csv(DATA / "scalability" / "governor_baseline_gas.csv") if r["system"] == "PnR DAO"}
+    live = {(r["session"], r["step"]): r for r in read_csv(DATA / "base_live" / "pnr_v2_transactions.csv")}
+    out = []
+    for op, state, sess, step in SAME_STATE:
+        r = live[(str(sess), str(step))]
+        g = int(r["gas_used"])
+        out.append({"operation": op, "state": state, "harness_gas": h[(op, state)], "live_gas": g,
+                    "live_label": r["label"], "deviation_pct": f"{100 * (h[(op, state)] - g) / g:.2f}"})
+    write_csv(DATA / "scalability" / "harness_vs_live.csv", out)
+    dev = [abs(float(o["deviation_pct"])) for o in out]
+    print(f"harness vs live, {len(out)} pairs: mean absolute deviation {st.mean(dev):.2f}%, largest {max(dev):.2f}%")
+    for o in out:
+        print(f"  {o['operation']:16s} {o['state']:28s} harness {o['harness_gas']:>7,} live {o['live_gas']:>7,} ({o['deviation_pct']}%)")
+
+
 def decision_gas(n, g):
     votes = n // 2
     return g["propose"] + g["vote_first"] + (votes - 1) * g["vote_later"] + g["execute"], votes + 2
@@ -68,4 +95,5 @@ def main():
 
 
 if __name__ == "__main__":
+    harness_agreement()
     main()

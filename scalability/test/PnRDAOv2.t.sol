@@ -42,7 +42,7 @@ contract PnRDAOv2Test {
     }
 
     // Computed locally (no external call, so it cannot consume a pending prank);
-    // test_D6 checks that the contract uses the same domain tag.
+    // test_DisclosureNeedsVoteAndValidOpening checks that the contract uses the same domain tag.
     bytes32 constant DOMAIN = keccak256("PnR-DAO identity commitment v1");
 
     function commitment(uint256 i) internal view returns (bytes32) {
@@ -82,7 +82,7 @@ contract PnRDAOv2Test {
 
     // ------------------------------------------------------------ the fixes
 
-    function test_D1_RemovedMemberCannotRejoin() public {
+    function test_RemovedMemberCannotRejoin() public {
         freshDAO(N);
         vm.prank(addr(0));
         dao.createProposal(addr(9), "remove", PnRDAOv2.ProposalType.REMOVE_MEMBER, PnRDAOv2.PunishmentSeverity.REMOVAL, bytes32(0));
@@ -96,7 +96,7 @@ contract PnRDAOv2Test {
         dao.joinDAO(commitment(9));
     }
 
-    function test_D1_JoinNeedsTheAttestedCommitment() public {
+    function test_JoinNeedsTheAttestedCommitment() public {
         freshDAO(1);
         dao.attest(addr(1), commitment(1));
         vm.prank(addr(1));
@@ -104,14 +104,14 @@ contract PnRDAOv2Test {
         dao.joinDAO(commitment(2));
     }
 
-    function test_D2_NoSelfDeal() public {
+    function test_NoSelfDeal() public {
         freshDAO(N);
         vm.prank(addr(0));
         vm.expectRevert(bytes("Cannot deal with self"));
         dao.createDeal{value: 1 ether}(addr(0), "self", block.timestamp + 1 days, 1, bytes32(0));
     }
 
-    function test_D3_PaymentNeedsBuyerOrChallengePeriod() public {
+    function test_PaymentNeedsBuyerOrChallengePeriod() public {
         freshDAO(N);
         vm.prank(addr(0));
         dao.createDeal{value: 1 ether}(addr(1), "service", block.timestamp + 10 days, 1, bytes32(0));
@@ -140,7 +140,7 @@ contract PnRDAOv2Test {
         dao.claimPayment(2);
     }
 
-    function test_D4_DisputeResolvedByVoteAndExpiryRefund() public {
+    function test_DisputeResolvedByVoteAndExpiryRefund() public {
         freshDAO(N);
         vm.prank(addr(0));
         dao.createDeal{value: 1 ether}(addr(1), "service", block.timestamp + 10 days, 2, bytes32(0));
@@ -166,13 +166,13 @@ contract PnRDAOv2Test {
         check(addr(4).balance == before + 1 ether, "no expiry refund");
     }
 
-    function test_D5_CannotPreExecute() public {
+    function test_CannotPreExecute() public {
         freshDAO(N);
         vm.expectRevert(bytes("Proposal does not exist"));
         dao.executeProposal(1);
     }
 
-    function test_D6_DisclosureNeedsVoteAndValidOpening() public {
+    function test_DisclosureNeedsVoteAndValidOpening() public {
         freshDAO(N);
         check(dao.COMMITMENT_DOMAIN() == DOMAIN, "domain tag");
         vm.prank(addr(0));
@@ -195,7 +195,7 @@ contract PnRDAOv2Test {
         dao.submitOpening(addr(9), digest(9), nonce(9));
     }
 
-    function test_D6_OverdueOpeningIsRecorded() public {
+    function test_OverdueOpeningIsRecorded() public {
         freshDAO(N);
         vm.prank(addr(0));
         dao.createProposal(addr(8), "remove and disclose", PnRDAOv2.ProposalType.REMOVE_MEMBER, PnRDAOv2.PunishmentSeverity.IDENTITY_REVEAL, bytes32(0));
@@ -207,7 +207,7 @@ contract PnRDAOv2Test {
         check(dao.openingOverdueReported(addr(8)), "not reported");
     }
 
-    function test_D7_RemovalCostDoesNotGrow() public {
+    function test_RemovalCostDoesNotGrow() public {
         uint256[2] memory sizes = [uint256(10), 300];
         uint256[2] memory gasUsed;
         for (uint256 k = 0; k < 2; k++) {
@@ -227,7 +227,7 @@ contract PnRDAOv2Test {
         check(gasUsed[0] == gasUsed[1], "removal gas grows with membership");
     }
 
-    function test_D8_MemberCannotBurnOwnToken() public {
+    function test_MemberCannotBurnOwnToken() public {
         freshDAO(N);
         vm.prank(addr(0));
         (bool ok, ) = auth.call(abi.encodeWithSignature("burn(uint256)", 1));

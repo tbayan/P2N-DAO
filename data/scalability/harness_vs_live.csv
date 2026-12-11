@@ -1,0 +1,9 @@
+operation,state,harness_gas,live_gas,live_label,deviation_pct
+verify identity,member 10,53073,52621,attest B,0.86
+join,first member,324206,326140,join A,-0.59
+join,member 10,290101,291940,join B,-0.63
+propose,first proposal,191229,190644,P1 A: remove C with disclosure,0.31
+vote,first vote for,78677,80582,vote P1 A yes,-2.36
+vote,later vote for,61600,63482,vote P1 B yes,-2.96
+vote,first vote against,78701,80560,vote P1 C no,-2.31
+execute,passed (reputation penalty),58063,54728,execute P2: penalty on D,6.09

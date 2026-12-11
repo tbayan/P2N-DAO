@@ -78,7 +78,7 @@ def main(v2=False):
         l1_pred = int(rpc("base", "eth_call", [{"to": BASE_GAS_PRICE_ORACLE,
                                                 "data": abi_bytes_call(GET_L1_FEE, raw)}, hex(bn)]), 16)
         day = utc(int(blk["timestamp"], 16)).strftime("%Y-%m-%d")
-        px = eth[day]
+        px = eth.get(day)            # None until the day's close is published
         paid = gas * paid_price + l1
         typical = gas * (base_fee + tip50) + l1
         rows.append({
@@ -89,8 +89,9 @@ def main(v2=False):
             "block_base_fee_gwei": f"{base_fee / 1e9:.6f}", "block_median_tip_gwei": f"{tip50 / 1e9:.6f}",
             "l2_fee_eth": f"{gas * paid_price / 1e18:.12f}", "l1_fee_eth": f"{l1 / 1e18:.12f}",
             "l1_fee_predicted_eth": f"{l1_pred / 1e18:.12f}", "l1_share_of_paid": f"{l1 / paid:.5f}",
-            "paid_fee_eth": f"{paid / 1e18:.12f}", "eth_usd": px,
-            "paid_fee_usd": f"{paid / 1e18 * px:.6f}", "typical_fee_usd": f"{typical / 1e18 * px:.6f}",
+            "paid_fee_eth": f"{paid / 1e18:.12f}", "eth_usd": px if px else "",
+            "paid_fee_usd": f"{paid / 1e18 * px:.6f}" if px else "",
+            "typical_fee_usd": f"{typical / 1e18 * px:.6f}" if px else "",
         })
     prefix = "v2_" if v2 else "base_live_"
     write_csv(DATA / "base_live" / f"{prefix}transactions_enriched.csv", rows)
@@ -101,15 +102,18 @@ def main(v2=False):
     summary = []
     for op, g in sorted(ops.items(), key=lambda kv: st.median(int(r["gas_used"]) for r in kv[1])):
         gas = [int(r["gas_used"]) for r in g]
-        paid = [float(r["paid_fee_usd"]) for r in g]
-        typ = [float(r["typical_fee_usd"]) for r in g]
+        paid = [float(r["paid_fee_usd"]) for r in g if r["paid_fee_usd"]] or [float("nan")]
+        typ = [float(r["typical_fee_usd"]) for r in g if r["typical_fee_usd"]] or [float("nan")]
         summary.append({"operation": op, "n": len(g), "gas_min": min(gas), "gas_median": int(st.median(gas)),
                         "gas_max": max(gas), "paid_usd_min": f"{min(paid):.4f}", "paid_usd_max": f"{max(paid):.4f}",
                         "paid_usd_mean": f"{st.mean(paid):.4f}", "typical_usd_median": f"{st.median(typ):.4f}"})
     write_csv(DATA / "base_live" / f"{prefix}cost_summary.csv", summary)
 
-    tot_paid = sum(float(r["paid_fee_usd"]) for r in rows)
-    tot_typ = sum(float(r["typical_fee_usd"]) for r in rows)
+    missing = sorted({r["timestamp_utc"][:10] for r in rows if not r["paid_fee_usd"]})
+    if missing:
+        print("no ETH close yet for", ", ".join(missing), "- USD left blank for those rows; rerun once fetch_prices.py has the day")
+    tot_paid = sum(float(r["paid_fee_usd"]) for r in rows if r["paid_fee_usd"])
+    tot_typ = sum(float(r["typical_fee_usd"]) for r in rows if r["typical_fee_usd"])
     l1_err = max(abs(float(r["l1_fee_predicted_eth"]) - float(r["l1_fee_eth"])) / float(r["l1_fee_eth"]) for r in rows)
     print(f"{'operation':<22}{'n':>3}{'gas min':>9}{'median':>9}{'max':>9}{'paid $ min-max':>20}{'typical $':>11}")
     for s in summary:

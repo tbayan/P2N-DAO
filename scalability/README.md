@@ -28,6 +28,22 @@ disclosure only after a passed vote and only with an opening that matches the
 commitment, and an overdue opening recorded; removal at the same cost at 300
 members as at 10; and a membership token that only the DAO can burn.
 
+**`test/DisclosureFindings.t.sol`** states, as scenario and fuzz tests, behaviours
+of the voting rule and the disclosure path that a description of the contract
+must respect: the quorum counts votes against as well as for; accounts admitted
+during a vote can take part in it; a removal without disclosure executed first
+leaves nothing to disclose; a late opening is still accepted; one commitment can
+be attested for two addresses; an opening made for another deployment is
+rejected; and only the committed opening, after authorisation, is accepted.
+
+**`test/DisclosureInvariant.t.sol`** (`forge test --match-contract DisclosureInvariant`)
+is a stateful property test: random sequences of admissions, proposals, votes,
+executions, openings and overdue reports, checked against six invariants of the
+disclosure life cycle (an identity is marked as opened only after authorisation
+and only with the stored commitment's opening; authorisation only with removal;
+removal is final; a member's commitment never changes after joining; an overdue
+report only after the opening period; the member count matches the active set).
+
 **`test/Scalability.t.sol`** (`forge test --match-test test_GasScaling`) runs
 three experiments and writes `out/scalability_gas.csv` (copied to
 `../data/scalability/`), plotted by `../analysis/plot_scalability.py` as
