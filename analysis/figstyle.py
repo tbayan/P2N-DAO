@@ -8,7 +8,8 @@
   files       vector PDF with embedded fonts, named Fig1, Fig2, ...
   captions    title and description stay outside the image
 
-No background, no frame, no grid, no top and right axis. The PNG written beside
+No background, no frame, no grid, no top and right axis. Fills only in diagrams, for
+one or two boxes. The PNG written beside
 each PDF (1000 dpi, the resolution asked for line art) is for viewing.
 """
 import matplotlib
@@ -30,6 +31,10 @@ PURPLE = "#CC79A7"
 GREEN = "#009E73"
 DARK_GREEN = "#00513B"
 GREY = "#7f7f7f"                      # leaders and reference lines only
+# Soft fills for one or two boxes of a diagram that deserve attention, taken from
+# the architecture figure of Vaswani et al. (2017). Never behind data.
+FILL_ORANGE = "#FFE2BB"
+FILL_BLUE = "#C2E8F7"
 
 plt.rcParams.update({
     "font.family": "sans-serif", "font.sans-serif": [FONT], "font.size": 9,

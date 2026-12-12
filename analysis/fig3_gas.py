@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figure 2 of the paper: gas of every live transaction on Base Mainnet.
+"""Figure 3 of the paper: gas of every live transaction on Base Mainnet.
 
 Circles: the 37 transactions of the DAO. Squares: the 14 transactions of the
 standard governor, run by the same accounts. Both files are written by
@@ -57,4 +57,4 @@ ax.legend(handles=[Line2D([], [], ls="none", marker="o", ms=5.3, color=BLUE, lab
                    Line2D([], [], ls="none", marker="s", ms=4.7, mfc="white", mec=VERMILLION, mew=1.1,
                           label="Standard governor (14 transactions)")],
           loc="lower right", handletextpad=0.4, labelspacing=0.6, bbox_to_anchor=(1.0, 0.05))
-save(fig, "Fig2")
+save(fig, "Fig3")

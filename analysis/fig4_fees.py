@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figure 3 of the paper: what a vote and an admission would have cost on each
+"""Figure 4 of the paper: what a vote and an admission would have cost on each
 day of 2026 up to 11 December, on Base Mainnet and on Ethereum Mainnet.
 
 Reads data/base_fees/base_fee_samples.csv (base_fee_history.py) and the gas of
@@ -62,7 +62,7 @@ h, l = ax.get_legend_handles_labels()
 order = [0, 3, 2, 4, 1]                                           # column by column
 ax.legend([h[i] for i in order], [l[i] for i in order], loc="upper center", bbox_to_anchor=(0.47, -0.155), ncol=3,
           handlelength=2.4, columnspacing=2.2, labelspacing=0.4)
-save(fig, "Fig3")
+save(fig, "Fig4")
 
 ratio = [a / b for a, b in zip(ethereum, vote)]
 for name, y in (("vote, Ethereum", ethereum), ("join, Base", join), ("vote, Base", vote)):

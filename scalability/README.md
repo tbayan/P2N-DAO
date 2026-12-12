@@ -53,7 +53,7 @@ transactions of the standard governor (`live/governor_run.txt`).
 
 **`test/Scalability.t.sol`** (`forge test --match-test test_GasScaling`) runs
 three experiments and writes `out/scalability_gas.csv` (copied to
-`../data/scalability/`), plotted by `../analysis/fig4_scalability.py`:
+`../data/scalability/`), plotted by `../analysis/fig5_scalability.py`:
 
 1. **Size sweep.** Eighteen operations in a DAO of 10, 50, 100, 250, 500 and
    1000 members. Each costs the same at every size, to the gas unit.

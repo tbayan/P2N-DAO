@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figure 4 of the paper: gas of the DAO's operations as the DAO grows.
+"""Figure 5 of the paper: gas of the DAO's operations as the DAO grows.
 
 Reads data/scalability/scalability_gas.csv (the Foundry harness in scalability/).
 Panel (a): twelve operations in DAOs of 10 to 1,000 members; a symbol is a
@@ -105,4 +105,4 @@ b.set_ylabel("Total gas (10$^6$ gas)")
 b.legend(handles=handles, loc="upper left", labelspacing=0.35, handlelength=2.2, borderaxespad=0.1)
 for ax, label, dx in ((a, "(a)", -0.20), (b, "(b)", -0.22)):
     ax.text(dx, 1.06, label, transform=ax.transAxes, fontsize=10, ha="left", va="bottom")
-save(fig, "Fig4")
+save(fig, "Fig5")

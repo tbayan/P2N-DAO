@@ -5,12 +5,13 @@ Left, the parties that stay off-chain. Right, the contracts on Base Mainnet: the
 DAO contract with its four groups of functions and the record it keeps of each
 member, and the two token contracts it controls. Below, the Ethereum Mainnet that
 Base posts to. Orange arrows follow the identity commitment C_i; the numbers are
-the steps of the disclosure protocol in the paper. The names in the boxes are
+the steps of the disclosure protocol (Figure 2). The two fills mark what is specific
+to the model: the two tokens and the disclosure. The names in the boxes are
 functions of contracts/PnRDAOv2.sol. Coordinates are in inches.
 """
 from matplotlib.patches import FancyArrowPatch, Rectangle
 
-from figstyle import BLACK, VERMILLION, WIDTH, plt, save
+from figstyle import BLACK, FILL_BLUE, FILL_ORANGE, VERMILLION, WIDTH, plt, save
 
 H = 3.45
 fig = plt.figure(figsize=(WIDTH, H))
@@ -25,9 +26,9 @@ def text(x, y, s, size=9, **kw):
     ax.text(x, y, s, ha=kw.pop("ha", "center"), va="center", fontsize=size, zorder=5, **kw)
 
 
-def box(x, y, title, lines=(), step=0.158):
+def box(x, y, title, lines=(), step=0.158, fill="white"):
     (x0, x1), (y0, y1) = x, y
-    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fc="white", ec=BLACK, lw=0.9, zorder=2))
+    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fc=fill, ec=BLACK, lw=0.9, zorder=2))
     top = (y0 + y1) / 2 + step * len(lines) / 2
     text((x0 + x1) / 2, top, title, 9.5, fontweight="bold")
     for k, line in enumerate(lines, 1):
@@ -63,11 +64,13 @@ box(OFF, R3, "Custodian", ["keeps the opening $(h_i, r_i)$", "and the record $(I
 box(L, R1, "Admission", ["attest$(U_i, C_i)$", "joinDAO$(C_i)$"])
 box(R, R1, "Member record", ["commitment $C_i$,", "reputation, standing"])
 box((L[0], R[1]), R2, "Governance", ["createProposal, vote, executeProposal", "one vote per member, quorum of 50%"])
-box(L, R3, "Disclosure", ["submitOpening,", "check against $C_i$"])
+box(L, R3, "Disclosure", ["submitOpening,", "check against $C_i$"], fill=FILL_BLUE)
 box(R, R3, "Deals", ["escrow, delivery,", "refund, dispute"])
 HALF = mid(R2)                                                    # the token boxes share the height
-box(TOK, (HALF + 0.06, R1[1]), "$NFT_{auth}$", ["ERC-721,", "soulbound,", "one per member,", "burned on removal"])
-box(TOK, (R3[0], HALF - 0.06), "$NFT_{deal}$", ["ERC-1155,", "two types of deal,", "disputes and", "completed deals"])
+box(TOK, (HALF + 0.06, R1[1]), "$NFT_{auth}$", ["ERC-721,", "soulbound,", "one per member,", "burned on removal"],
+    fill=FILL_ORANGE)
+box(TOK, (R3[0], HALF - 0.06), "$NFT_{deal}$", ["ERC-1155,", "two types of deal,", "disputes and", "completed deals"],
+    fill=FILL_ORANGE)
 box(BASE, (0.03, 0.26), "Ethereum Mainnet (Layer 1)")
 
 # ---------------------------------------------------------------- arrows

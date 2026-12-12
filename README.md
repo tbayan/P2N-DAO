@@ -90,7 +90,7 @@ Python 3.10 or later, `pip install -r requirements.txt`, then from `analysis/`:
 | `base_fee_history.py` | Base fee history and L1 fee oracle (about 30 minutes from scratch) | `data/base_fees/base_fee_samples.csv`, `data/base_live/pnr_cost_distribution.csv` |
 | `decision_cost.py` | harness output, fee samples | `data/scalability/decision_cost.csv` |
 | `moonwell_votes.py [--refresh]` | `data/moonwell_votes.csv`; receipts on Base | the same file |
-| `fig1_architecture.py`, `fig2_gas.py`, `fig3_fees.py`, `fig4_scalability.py` | the CSVs above | `figures/Fig1` to `Fig4`, PDF and PNG |
+| `fig1_architecture.py`, `fig2_protocol.py`, `fig3_gas.py`, `fig4_fees.py`, `fig5_scalability.py` | the CSVs above | `figures/Fig1` to `Fig5`, PDF and PNG |
 
 Each script that touches the network writes what it read under `data/`, so the
 tables and figures can be rebuilt offline from the committed files. Every
