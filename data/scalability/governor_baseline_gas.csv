@@ -1,18 +1,18 @@
-system,operation,state,tx_gas,execution_gas,calldata_bytes
-PnR DAO,join,first member,324206,302630,36
-PnR DAO,verify identity,member 10,53073,31345,68
-PnR DAO,join,member 10,290101,268525,36
-PnR DAO,propose,first proposal,191229,169125,228
-PnR DAO,vote,first vote for,78677,57065,132
-PnR DAO,vote,later vote for,61600,39988,132
-PnR DAO,vote,first vote against,78701,57101,132
-PnR DAO,execute,passed (reputation penalty),58063,36859,36
-OZ Governor,join (mint),first member,146117,124901,36
-OZ Governor,join (self-delegate),first member,96067,74851,36
-OZ Governor,join (mint),member 10,92659,71443,36
-OZ Governor,join (self-delegate),member 10,96162,74946,36
-OZ Governor,propose,first proposal,99771,76411,452
-OZ Governor,vote,first vote for,84948,63232,68
-OZ Governor,vote,later vote for,67871,46155,68
-OZ Governor,vote,first vote against,84950,63246,68
-OZ Governor,execute,passed (no-op call),80280,56924,388
+system,operation,state,tx_gas
+PnR DAO,join,first member,326140
+PnR DAO,verify identity,member 10,52621
+PnR DAO,join,member 10,291940
+PnR DAO,propose,first proposal,190475
+PnR DAO,vote,first vote for,80582
+PnR DAO,vote,later vote for,63482
+PnR DAO,vote,first vote against,80560
+PnR DAO,execute,passed (reputation penalty),54728
+OZ Governor,join (mint),first member,145761
+OZ Governor,join (self-delegate),first member,95711
+OZ Governor,join (mint),member 10,114298
+OZ Governor,join (self-delegate),member 10,95711
+OZ Governor,propose,first proposal,100415
+OZ Governor,vote,first vote for,86857
+OZ Governor,vote,later vote for,69757
+OZ Governor,vote,first vote against,86813
+OZ Governor,execute,passed (no-op call),84338

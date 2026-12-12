@@ -17,7 +17,9 @@ measured on the vote in the same sample.
 """
 import statistics as st
 
-from common import DATA, load_daily_prices, read_csv, write_csv
+import numpy as np
+
+from common import DATA, ROOT, load_daily_prices, read_csv, write_csv
 
 LIVE = DATA / "base_live" / "v2_transactions_enriched.csv"
 SIZES = [100, 1_000, 10_000]
@@ -32,31 +34,14 @@ def harness_gas():
             "vote_later": g[("vote", "later vote for")], "execute": g[("execute", "passed (reputation penalty)")]}
 
 
-# Live transactions made from the same storage state as each harness
-# measurement (session, step in data/base_live/pnr_v2_transactions.csv).
-SAME_STATE = [("verify identity", "member 10", 1, 2), ("join", "first member", 1, 5),
-              ("join", "member 10", 1, 6), ("propose", "first proposal", 1, 17),
-              ("vote", "first vote for", 1, 20), ("vote", "later vote for", 1, 21),
-              ("vote", "first vote against", 1, 23), ("execute", "passed (reputation penalty)", 2, 3)]
-
-
 def harness_agreement():
-    """Gas of the harness (calldata included) against the live receipt of the
-    transaction made from the same storage state; writes one row per pair."""
-    h = {(r["operation"], r["state"]): int(r["tx_gas"])
-         for r in read_csv(DATA / "scalability" / "governor_baseline_gas.csv") if r["system"] == "PnR DAO"}
-    live = {(r["session"], r["step"]): r for r in read_csv(DATA / "base_live" / "pnr_v2_transactions.csv")}
-    out = []
-    for op, state, sess, step in SAME_STATE:
-        r = live[(str(sess), str(step))]
-        g = int(r["gas_used"])
-        out.append({"operation": op, "state": state, "harness_gas": h[(op, state)], "live_gas": g,
-                    "live_label": r["label"], "deviation_pct": f"{100 * (h[(op, state)] - g) / g:.2f}"})
+    """The live run replayed in the harness (scalability/test/Replay.t.sol):
+    gas of each of the 37 transactions against its receipt."""
+    rows = read_csv(ROOT / "scalability" / "out" / "replay.csv")
+    live = {f"{r['session']}.{r['step']}": r["label"] for r in read_csv(DATA / "base_live" / "pnr_v2_transactions.csv")}
+    out = [{"step": r["step"], "label": live[r["step"]], "harness_gas": r["replay_gas"], "live_gas": r["live_gas"]} for r in rows]
     write_csv(DATA / "scalability" / "harness_vs_live.csv", out)
-    dev = [abs(float(o["deviation_pct"])) for o in out]
-    print(f"harness vs live, {len(out)} pairs: mean absolute deviation {st.mean(dev):.2f}%, largest {max(dev):.2f}%")
-    for o in out:
-        print(f"  {o['operation']:16s} {o['state']:28s} harness {o['harness_gas']:>7,} live {o['live_gas']:>7,} ({o['deviation_pct']}%)")
+    print(f"replay of the live run: {sum(r['harness_gas'] == r['live_gas'] for r in out)} of {len(out)} transactions match their receipt exactly")
 
 
 def decision_gas(n, g):
@@ -85,9 +70,9 @@ def main():
             hist.append((gas * price + txs * l1) * eth[s["sample_utc"][:10]])
         hist.sort()
         out.append({"members": n, "votes_needed": n // 2, "transactions": txs, "decision_gas": gas,
-                    "decision_usd_run_day": f"{run_usd:.4f}",
-                    "decision_usd_history_median": f"{hist[len(hist) // 2]:.4f}",
-                    "decision_usd_history_p95": f"{hist[int(0.95 * (len(hist) - 1))]:.4f}"})
+                    "decision_usd_run_day": f"{run_usd:.6f}",
+                    "decision_usd_history_median": f"{st.median(hist):.6f}",
+                    "decision_usd_history_p95": f"{np.percentile(hist, 95):.6f}"})
     write_csv(DATA / "scalability" / "decision_cost.csv", out)
     print(f"run typical price {run_price * 1e9:.5f} gwei, ETH ${run_eth} ({run_day}); history samples {len(samples)}")
     for o in out:

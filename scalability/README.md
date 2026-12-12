@@ -44,40 +44,35 @@ and only with the stored commitment's opening; authorisation only with removal;
 removal is final; a member's commitment never changes after joining; an overdue
 report only after the opening period; the member count matches the active set).
 
+**`test/Replay.t.sol`** (`forge test --match-contract ReplayTest`) replays the 37
+transactions of the live run (`live/run.txt`: sender, value, block timestamp,
+calldata and gas, read from Base) against the contract at its live address, and
+fails unless the gas of every one equals its receipt. It is the check on which
+the measurements below rest.
+
 **`test/Scalability.t.sol`** (`forge test --match-test test_GasScaling`) runs
 three experiments and writes `out/scalability_gas.csv` (copied to
-`../data/scalability/`), plotted by `../analysis/plot_scalability.py` as
-`../figures/fig5_scalability.png`:
+`../data/scalability/`), plotted by `../analysis/plot_scalability.py`:
 
-1. **Size sweep.** Builds a DAO of 10, 50, 100, 250, 500 and 1000 members and
-   measures every operation at each size, including the removal of the member
-   at the end of the list with disclosure, the removal of an early member, and
-   the opening of a commitment.
+1. **Size sweep.** Eighteen operations in a DAO of 10, 50, 100, 250, 500 and
+   1000 members. Each costs the same at every size, to the gas unit.
 2. **Batch sweep.** `batchPunishMembers` over 1 to 100 members, for both
-   punishment types, against the cost of the same punishments as separate
-   transactions.
+   punishment types, against the same punishments as separate transactions.
 3. **Concurrency sweep.** Proposal creation and voting with 1, 10, 50 and 200
    proposals open at once.
 
+**`test/RemovalCost.t.sol`** shows what a removal costs besides its fixed part:
+burning the member's deal tokens and moving the last member into its place.
+
 **`test/GovernorBaseline.t.sol`** (`forge test --match-test test_GovernorBaseline`)
 compares the PnR DAO with `src/GovernorBaseline.sol`, an OpenZeppelin 4.9.6
-governor built from the Wizard pattern (GovernorSettings, GovernorCountingSimple,
-GovernorVotes, GovernorVotesQuorumFraction at 50%, no timelock) with an
-ERC721Votes membership token, so that each member has one vote. It has no
-identity verification, soulbound restriction, reputation or punishment. Both
-systems run through the same lifecycle on a 10-member DAO. The test writes
-`out/governor_baseline_gas.csv` (copied to `../data/scalability/`).
+governor with one ERC721Votes membership token per member, a quorum of half the
+membership and no timelock, over the same lifecycle on a 10-member DAO. It
+writes `out/governor_baseline_gas.csv` (copied to `../data/scalability/`).
 
-## Two things to know about the numbers
+## How gas is measured
 
-**Cold state.** A Foundry test runs as a single transaction, so storage that a
-real transaction would touch for the first time would be priced at the warm
-rate. Every measurement therefore calls `vm.cool` on the three contracts first,
-so each one starts from the access-list state a real transaction starts from
-(EIP-2929: 2,100 for a first storage read, 2,600 for a first account touch).
-
-**Execution gas.** In the scaling sweep, `gasleft()` measures execution only;
-add the 21,000 intrinsic cost of a transaction to compare against a receipt.
-The governor comparison records the gas a transaction would be charged:
-execution gas plus the 21,000 intrinsic cost plus the calldata cost of the
-exact encoded call (EIP-2028).
+`foundry.toml` sets `isolate = true`, so every call from a test runs as its own
+transaction. Its gas then includes the 21,000 intrinsic cost, the calldata cost
+and the storage refunds, and starts from cold storage, as in a receipt
+(`test/TxGas.sol`).

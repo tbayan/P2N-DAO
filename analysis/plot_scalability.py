@@ -4,8 +4,8 @@
 Reads data/scalability/scalability_gas.csv (the Foundry harness in scalability/).
 Panel (a): gas of each operation at 10 to 1,000 members; none grows with
 membership. Panel (b): one batched punishment call against the same
-punishments sent as separate transactions. Every value includes the 21,000 gas
-intrinsic cost of a transaction. Operation names are written at the right end
+punishments sent as separate transactions. Every value is the gas of a whole
+transaction, as a receipt would show it. Operation names are written at the right end
 of their lines, outside the plot area, in the same words as Figure 3.
 """
 import collections
@@ -18,7 +18,6 @@ from matplotlib.ticker import FuncFormatter, NullFormatter
 from figstyle import plt, INK, GREY, PNR, WIDTH, panel_label
 from common import DATA, save_figure
 
-INTRINSIC = 21_000
 LABELS = {"attest": "Verify an identity", "joinDAO": "Join the DAO",
           "createDeal": "Create a deal", "markDelivered": "Declare delivery",
           "confirmDeal": "Confirm a deal", "initiateDealDispute": "Initiate a dispute",
@@ -33,14 +32,14 @@ size = collections.defaultdict(dict)
 for r in rows:
     if r["experiment"] != "size":
         continue
-    n, g = int(r["dao_size"]), int(r["gas"]) + INTRINSIC
+    n, g = int(r["dao_size"]), int(r["gas"])
     if r["operation"] in LABELS:
         size[r["operation"]][n] = g
 sizes = sorted(size["vote"])
 batch = collections.defaultdict(dict)
 for r in rows:
     if r["experiment"].startswith("batch_"):
-        batch[r["experiment"]][int(r["param"])] = int(r["gas"]) + INTRINSIC
+        batch[r["experiment"]][int(r["param"])] = int(r["gas"])
 bs = sorted(batch["batch_penalty"])
 
 fig = plt.figure(figsize=(WIDTH, 2.9))

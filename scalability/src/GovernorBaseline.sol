@@ -2,9 +2,9 @@
 pragma solidity ^0.8.19;
 
 // A standard OpenZeppelin governor, built from the same library version as the
-// PnR DAO (4.9.6), as the like-for-like baseline asked for in review: one
-// membership NFT per member, one vote per NFT, quorum of half the membership,
-// a 7-day voting period, no proposal threshold and no timelock. It has none of
+// PnR DAO (4.9.6), as a like-for-like baseline: one membership NFT per member,
+// one vote per NFT, quorum of half the membership, no proposal threshold and
+// no timelock. It has none of
 // the PnR mechanisms: no identity verification, no soulbound restriction, no
 // reputation and no punishment.
 
