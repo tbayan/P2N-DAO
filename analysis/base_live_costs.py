@@ -122,6 +122,27 @@ def main(v2=False):
     print(f"total of {len(rows)} transactions: paid ${tot_paid:.4f}, at typical price ${tot_typ:.4f}")
     print(f"L1 data fee share of paid fee: {min(float(r['l1_share_of_paid']) for r in rows):.4%} to "
           f"{max(float(r['l1_share_of_paid']) for r in rows):.4%}; max deviation of predicted L1 fee from receipt: {l1_err:.3%}")
+    l1_projection(rows, prefix)
+
+
+def l1_projection(rows, prefix):
+    """The same gas priced at the conditions of each Ethereum mainnet vote of the
+    comparison set (its gas price and the ETH price of its day): median and range,
+    per operation (median gas) and for the whole run."""
+    l1 = [r for r in read_csv(DATA / "baseline" / "baseline_transactions_enriched.csv") if r["chain"] == "ethereum"]
+    cond = [float(r["gas_price_gwei"]) * 1e-9 * float(r["price_usd"]) for r in l1]   # USD per gas
+    ops = {}
+    for r in rows:
+        ops.setdefault(r["operation"], []).append(int(r["gas_used"]))
+    items = [(op, int(st.median(g))) for op, g in ops.items()] + [("all transactions", sum(sum(g) for g in ops.values()))]
+    out = []
+    for op, gas in sorted(items, key=lambda x: x[1]):
+        usd = sorted(gas * c for c in cond)
+        out.append({"operation": op, "gas": gas, "l1_votes": len(usd), "median_usd": f"{st.median(usd):.4f}",
+                    "min_usd": f"{usd[0]:.4f}", "max_usd": f"{usd[-1]:.4f}"})
+    write_csv(DATA / "base_live" / f"{prefix}l1_projection.csv", out)
+    for o in out:
+        print(f"  at L1 conditions: {o['operation']:<25} gas {o['gas']:>9,}  median ${o['median_usd']}  range ${o['min_usd']}-{o['max_usd']}")
 
 
 if __name__ == "__main__":

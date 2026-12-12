@@ -1,0 +1,10 @@
+operation,gas,l1_votes,median_usd,min_usd,max_usd
+simulateDKYC,46216,75,0.2709,0.0278,3.8178
+vote,80547,75,0.4721,0.0484,6.6537
+batchPunishMembers,81606,75,0.4783,0.0491,6.7412
+initiateDealDispute,113436,75,0.6649,0.0682,9.3706
+completeDeal,167547,75,0.9820,0.1008,13.8405
+createProposal,182009,75,1.0668,0.1095,15.0352
+createPrivateDeal,306234,75,1.7949,0.1842,25.2970
+joinDAO,314637,75,1.8442,0.1892,25.9912
+all transactions,3456284,75,20.2585,2.0785,285.5126

@@ -1,4 +1,4 @@
-members,votes_needed,transactions,decision_gas,decision_usd_run_day,decision_usd_history_median,decision_usd_history_p95,removal_gas_worst_case,removal_within_tx_cap,removal_usd_run_day
-100,50,52,3335922,0.0360,0.0467,0.8777,360460,1,0.0039
-1000,500,502,31050072,0.3354,0.4347,8.1721,2660860,1,0.0286
-10000,5000,5002,308191572,3.3294,4.3151,81.1163,25664860,0,not executable
+members,votes_needed,transactions,decision_gas,decision_usd_run_day,decision_usd_history_median,decision_usd_history_p95
+100,50,52,3346369,0.0526,0.0468,0.8803
+1000,500,502,31066369,0.4887,0.4350,8.1754
+10000,5000,5002,308266369,4.8491,4.3161,81.1257

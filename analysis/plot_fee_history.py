@@ -19,7 +19,7 @@ from figstyle import plt, INK, GREY, L1, BASE_DARK, BASE_LIGHT, WIDTH
 from common import DATA, load_daily_prices, read_csv, save_figure
 
 eth = load_daily_prices("ETH")
-live = read_csv(DATA / "base_live" / "base_live_transactions_enriched.csv")
+live = read_csv(DATA / "base_live" / "v2_transactions_enriched.csv")   # the live run of the deployed contract
 gas = {}
 for r in live:
     gas.setdefault(r["operation"], []).append(int(r["gas_used"]))
@@ -47,11 +47,18 @@ for op, col in [("joinDAO", BASE_LIGHT), ("vote", BASE_DARK)]:
 m = st.median(l1_votes)
 ax.axhline(m, color=L1, ls=(0, (5, 3)), lw=0.8, label=f"Median Ethereum mainnet vote (\\${m:.2f})")
 ax.axhline(0.01, color=GREY, ls=(0, (1, 2)), lw=0.8, label="One cent")
-ax.axvline(datetime(2026, 6, 22), color=INK, lw=0.6, label="Live run, 22 June 2026")
+# The live run itself: the median typical fee of its votes and admissions,
+# all sent on 10 December 2026, at the typical price of their own blocks.
+for op, col in [("joinDAO", BASE_LIGHT), ("vote", BASE_DARK)]:
+    fees = sorted(float(r["typical_fee_usd"]) for r in live if r["operation"] == op and r["typical_fee_usd"])
+    ax.scatter([datetime(2026, 12, 10, 12)], [st.median(fees)], s=26, color=col, edgecolors=INK,
+               linewidths=0.6, zorder=4)
+ax.scatter([], [], s=26, color="white", edgecolors=INK, linewidths=0.6,
+           label="Live run, 10 December 2026 (median)")
 ax.set_yscale("log")
 ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
 ax.set_ylabel("Fee at the typical price (USD)")
-ax.set_xlim(datetime(2024, 3, 1), datetime(2026, 12, 15))
+ax.set_xlim(datetime(2024, 3, 1), datetime(2027, 1, 10))
 ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 7]))
 ax.xaxis.set_minor_locator(mdates.MonthLocator(bymonth=[4, 10]))
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
