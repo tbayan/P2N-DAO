@@ -39,43 +39,44 @@ Deal records are not confidential: parties, amounts, descriptions and states are
 in public storage, and votes are recorded in the clear. What the design keeps
 off-chain is a member's real identity.
 
-### Earlier deployment
+### Standard governor for comparison
 
-An earlier contract (`contracts/PnRDAO.sol`) was deployed on 22 June 2026 and
-used for 22 transactions that day; it is verified on BaseScan and Sourcify:
+A standard OpenZeppelin 4.9.6 governor (`scalability/src/GovernorBaseline.sol`)
+was deployed on Base on 12 December 2026 with `deployment/governor/run.sh` and
+run with the same four accounts: four admissions, one proposal, four votes and
+one execution, 14 transactions in all. Both contracts are verified on Sourcify
+(exact match).
 
 | Contract | Address |
 |---|---|
-| `PnRDAO` | [`0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD`](https://basescan.org/address/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD#code) |
-| `AuthenticationNFT` | [`0x6148F08e317Ee06a2Fac8dAc4232b6f715Df273f`](https://basescan.org/address/0x6148F08e317Ee06a2Fac8dAc4232b6f715Df273f) |
-| `PrivateInteractionNFT` | [`0x5D67a6F56c86a11fE83265bD5a94835551202262`](https://basescan.org/address/0x5D67a6F56c86a11fE83265bD5a94835551202262) |
+| `GovernorBaseline` | [`0x8447b57Fe489dCB66B033a14f99554e540c4911C`](https://repo.sourcify.dev/8453/0x8447b57Fe489dCB66B033a14f99554e540c4911C) |
+| `MemberVotesNFT` (ERC721Votes) | [`0x727429ce619CE4c35cBB694444a35CFeddca1F5D`](https://repo.sourcify.dev/8453/0x727429ce619CE4c35cBB694444a35CFeddca1F5D) |
 
-It implements an earlier form of the model, without the buyer's confirmation,
-dispute resolution, refunds or checked disclosure of the current contract, and
-its transactions are used only to compare costs. `deployment/v1/` holds its
-addresses, a script that records its behaviour on a fork of Base, and the
-receipts of its two proposals, executed in December 2026.
+### Prototype
+
+A prototype (`contracts/PnRDAO.sol`) ran 22 transactions on Base on 22 June 2026
+at [`0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD`](https://basescan.org/address/0x7f09e59FEd0d80be8A093065C60A98B5C6BFd2dD#code).
+It lacks the buyer's confirmation, dispute resolution, refunds and checked
+disclosure of the present contract, and no result is based on it.
 
 ## Layout
 
 ```
-contracts/PnRDAOv2.sol        the deployed contract (DAO contract, AuthenticationNFT, DealRecordNFT)
-contracts/PnRDAO.sol          the earlier contract (22 June 2026)
-deployment/v2/                scripts that deployed the contract and ran its lifecycle; transactions.csv
-deployment/v1/                the earlier deployment: addresses, fork script and log, two receipts
+contracts/PnRDAOv2.sol    the deployed contract (DAO contract, AuthenticationNFT, DealRecordNFT)
+contracts/PnRDAO.sol      the prototype of June 2026
+deployment/v2/            scripts that deployed the contract and ran its lifecycle; transactions.csv
+deployment/governor/      script that deployed and ran the standard governor; transactions.csv
 data/
-  baseline/                   100 governance votes of MakerDAO, Compound, Uniswap (Ethereum)
-                              and Arbitrum DAO (Arbitrum One): explorer exports, records rebuilt
-                              from receipts, per-DAO statistics; one Polygon block kept for provenance
-  base_live/                  PnR DAO transactions on Base, rebuilt from receipts (gas, L2 and
-                              L1 fees, paid and typical price), per-operation summaries
-  base_fees/                  Base fee market sampled every second day, 14 Mar 2024 to 30 Nov 2026
-  prices/                     daily ETH and POL prices (Etherscan export; Coinbase Exchange candles)
-  scalability/                gas against DAO size, governor comparison, decision cost
-analysis/                     Python scripts (matplotlib, numpy; everything else is standard library)
-figures/                      created when the plotting scripts run (not tracked)
-scalability/                  Foundry harness: tests of the contract's rules, scaling sweep,
-                              standard-governor comparison
+  base_live/              the live runs rebuilt from their receipts: gas, L2 and L1 fees, paid and
+                          typical price; per-operation summaries; cost over the 2026 fee samples
+  base_fees/              Base fee market and Ethereum base fee, sampled once a day, 1 Jan to 11 Dec 2026
+  scalability/            gas against DAO size, governor comparison, decision cost
+  eth_usd_daily.csv       daily ETH close (Coinbase Exchange, UTC)
+  moonwell_votes.csv      137 votes of a production DAO on Base, 2 to 10 Dec 2026
+analysis/                 Python scripts
+scalability/              Foundry harness: tests of the contract's rules, replay of the live runs,
+                          scaling sweep, standard-governor comparison
+figures/                  created by the figure scripts (not tracked)
 ```
 
 ## Reproducing the results
@@ -84,37 +85,33 @@ Python 3.10 or later, `pip install -r requirements.txt`, then from `analysis/`:
 
 | Script | Reads | Writes |
 |---|---|---|
-| `fetch_prices.py` | Coinbase Exchange public API | `data/prices/*_coinbase.csv` |
-| `baseline_costs.py [--refresh]` | explorer exports; receipts and blocks from public RPC | `data/baseline/baseline_transactions_enriched.csv`, `summary_statistics.csv`, `figures/fig2_vote_costs.pdf` |
-| `base_live_costs.py [--v2]` | transaction hashes; receipts, blocks, fee history, L1 fee oracle on Base | `data/base_live/*_transactions_enriched.csv`, `*_cost_summary.csv` |
-| `base_fee_history.py` | Base fee history and L1 fee oracle (about 20 minutes) | `data/base_fees/base_fee_samples.csv`, `data/base_live/pnr_cost_distribution.csv` |
+| `fetch_prices.py` | Coinbase Exchange public API | `data/eth_usd_daily.csv` |
+| `base_live_costs.py [--governor \| --prototype]` | transaction hashes; receipts, blocks, fee history and L1 fee oracle on Base | `data/base_live/*_transactions_enriched.csv`, `*_cost_summary.csv`, `*_l1_projection.csv` (the same gas at the Ethereum base fee in the receipts) |
+| `base_fee_history.py` | Base fee history and L1 fee oracle (about 30 minutes from scratch) | `data/base_fees/base_fee_samples.csv`, `data/base_live/pnr_cost_distribution.csv` |
 | `decision_cost.py` | harness output, fee samples | `data/scalability/decision_cost.csv` |
-| `plot_base_costs.py`, `plot_fee_history.py`, `plot_scalability.py`, `architecture_figure.py` | the CSVs above | `figures/` |
+| `moonwell_votes.py [--refresh]` | `data/moonwell_votes.csv`; receipts on Base | the same file |
+| `fig1_architecture.py`, `fig2_gas.py`, `fig3_fees.py`, `fig4_scalability.py` | the CSVs above | `figures/Fig1` to `Fig4`, PDF and PNG |
 
 Each script that touches the network writes what it read under `data/`, so the
 tables and figures can be rebuilt offline from the committed files. Every
-transaction hash can be checked on Etherscan, Arbiscan or BaseScan.
+transaction hash can be checked on BaseScan.
 
 For the gas harness see [`scalability/README.md`](scalability/README.md)
 (`forge test`).
 
 ## Data notes
 
-- **Baseline dates and prices (corrected December 2026).** An earlier version
-  of the baseline script dated the Ethereum votes from the explorer's relative
-  "Age" column against a fixed reference date (15 March 2024) and converted
-  Polygon fees at a fixed 1 USD per POL. The votes were in fact cast between
-  June 2024 and September 2025. The current script takes every date from the
-  block timestamp and prices every fee at the ETH or POL price of its own day;
-  all 150 fees agree with the explorer exports.
-- **Polygon.** `polygon_block_77712841_txs.csv` holds 50 general transactions
-  from a single Polygon PoS block. They are not governance votes and are not
-  used in the comparison.
-- **Live runs.** Both runs were sent from wallets controlled by the authors.
-  The fee "paid" includes the priority fee the wallet or node chose; the
-  "typical" fee prices the same gas at the block's base fee plus its median
-  priority fee. In the earlier run the commitments passed to `joinDAO` were
-  placeholder values (each member's address).
+- **Live runs.** All runs were sent from wallets controlled by the authors, and
+  the identity records are synthetic. The fee "paid" includes the priority fee
+  the wallet or node chose; the "typical" fee prices the same gas at the block's
+  base fee plus its median priority fee.
+- **One failed transaction.** In the governor run, the first attempt of
+  "delegate C" ran out of gas because the RPC node estimated its gas from a block
+  before the preceding mint. It was repeated. The failed attempt is kept in
+  `deployment/governor/transactions.csv` (status 0) and left out of the cost tables.
+- **Ethereum fees.** The fee on Ethereum Mainnet is the same gas at Ethereum's
+  base fee of the same moment, as the Base fee oracle or the receipt records it,
+  without a priority fee. It is a lower bound.
 
 ## Scope
 

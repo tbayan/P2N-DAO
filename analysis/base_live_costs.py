@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Per-transaction and per-operation cost of the PnR DAO on Base mainnet.
+"""Per-transaction and per-operation cost of the live runs on Base Mainnet.
 
-Reads the transaction hashes in data/base_live/pnr_base_transactions.csv and,
-for each one, pulls the transaction, its receipt and its block from the Base
-RPC. Nothing is typed in by hand.
+Takes the transaction hashes of a run and, for each one, reads the transaction,
+its receipt and its block from the Base RPC. Nothing is typed in by hand.
 
-The fee of an OP Stack transaction has two parts: L2 execution
+The fee of a transaction on Base has two parts: L2 execution
 (gasUsed x effectiveGasPrice) and the L1 data fee (receipt field l1Fee).
 Both are included. The fee is priced at the ETH/USD close of the day.
 
 Two prices are reported for each transaction:
-  paid     what the transaction actually paid. The priority fee was chosen
-           by our wallet and was well above what the network required.
+  paid     what the transaction actually paid, with the priority fee that the
+           wallet or the node chose.
   typical  the same gas at the block's base fee plus the median priority fee
            of that block, plus the same L1 data fee: what an ordinary
            transaction paid at that moment.
@@ -19,17 +18,15 @@ Two prices are reported for each transaction:
 The script also rebuilds each unsigned transaction and asks the GasPriceOracle
 predeploy, at the transaction's own block, what L1 fee it would charge.
 Agreement with the receipt validates the reconstruction that
-base_fee_history.py relies on to price the same transactions at other dates.
+base_fee_history.py relies on to price the same transactions on other days.
 
-Correction (December 2026): an earlier version of this script omitted l1Fee
-and priced ETH at a rounded 2,000 USD; ETH closed at 1,726.15 USD on 22 June 2026.
-
-Usage:  python3 analysis/base_live_costs.py         (the earlier deployment, 22 transactions)
-        python3 analysis/base_live_costs.py --v2    (the deployed contract, deployment/v2)
+Usage:  python3 analysis/base_live_costs.py              (the DAO, 37 transactions)
+        python3 analysis/base_live_costs.py --governor   (the standard governor, 14)
+        python3 analysis/base_live_costs.py --prototype  (the prototype of June 2026, 22)
 """
 import statistics as st
 
-from common import (BASE_GAS_PRICE_ORACLE, DATA, load_daily_prices, unsigned_eip1559,
+from common import (BASE_GAS_PRICE_ORACLE, DATA, ROOT, load_daily_prices, unsigned_eip1559,
                     read_csv, rpc, utc, write_csv)
 
 SELECTORS = {
@@ -37,11 +34,14 @@ SELECTORS = {
     "0x38e75765": "vote", "0x0d61b519": "executeProposal", "0x478030f4": "createPrivateDeal",
     "0x377a3f12": "completeDeal", "0x1da10f6a": "initiateDealDispute",
     "0x15038044": "batchPunishMembers", "0x7156e546": "emergencyIdentityReveal",
-    # version 2
+    # the deployed contract
     "0x2174a942": "attest", "0x871c88de": "joinDAO", "0x77c3df06": "createDeal",
     "0xeb826a5f": "markDelivered", "0x5cb442bb": "confirmDeal", "0xc63fdcc7": "claimPayment",
     "0x1402b17a": "refundExpired", "0xdb34e86f": "proposeDisputeResolution",
     "0x3bb7edf4": "submitOpening", "0xfada3a8a": "reportOpeningOverdue",
+    # standard governor
+    "0x40d097c3": "safeMint", "0x5c19a95c": "delegate", "0x7d5e81e2": "propose",
+    "0x56781388": "castVote", "0x2656227d": "execute",
 }
 GET_L1_FEE = "0x49948e0e"  # getL1Fee(bytes)
 
@@ -52,19 +52,29 @@ def abi_bytes_call(selector, payload):
     return selector + (32).to_bytes(32, "big").hex() + n.to_bytes(32, "big").hex() + padded.hex()
 
 
-def hashes(v2):
-    """Version 1: the BaseScan export. Version 2: transactions.csv written by
-    deployment/v2/*.sh and copied to data/base_live/pnr_v2_transactions.csv."""
-    if v2:
-        return [(r["tx_hash"], r["label"]) for r in read_csv(DATA / "base_live" / "pnr_v2_transactions.csv")]
-    rows = sorted(read_csv(DATA / "base_live" / "pnr_base_transactions.csv"), key=lambda r: int(r["Blockno"]))
-    return [(r["Transaction Hash"], "") for r in rows]
+SOURCES = {   # run -> (list of hashes, hash column, label column, prefix of the output files)
+    "v2": (ROOT / "deployment" / "v2" / "transactions.csv", "tx_hash", "label", "v2_"),
+    "governor": (ROOT / "deployment" / "governor" / "transactions.csv", "tx_hash", "label", "governor_"),
+    "prototype": (DATA / "base_live" / "prototype_export.csv", "Transaction Hash", None, "prototype_"),
+}
 
 
-def main(v2=False):
-    eth = load_daily_prices("ETH")
+def hashes(run):
+    """The DAO and the governor: the transactions.csv written by the scripts that
+    sent them. The prototype: the BaseScan export."""
+    path, col, label, _ = SOURCES[run]
+    rows = read_csv(path)
+    if run == "prototype":
+        rows.sort(key=lambda r: int(r["Blockno"]))
+    # A transaction that failed (status 0) stays in the list of hashes but is not a
+    # cost of the operation, so it is left out of the tables.
+    return [(r[col], r[label] if label else "") for r in rows if r.get("status", "1") == "1"]
+
+
+def main(run="v2"):
+    eth = load_daily_prices()
     rows = []
-    for h, label in hashes(v2):
+    for h, label in hashes(run):
         tx = rpc("base", "eth_getTransactionByHash", [h])
         rc = rpc("base", "eth_getTransactionReceipt", [h])
         bn = int(rc["blockNumber"], 16)
@@ -74,6 +84,7 @@ def main(v2=False):
         tip50 = int(fh["reward"][0][0], 16)
         gas, paid_price = int(rc["gasUsed"], 16), int(rc["effectiveGasPrice"], 16)
         l1 = int(rc.get("l1Fee", "0x0"), 16)
+        eth_base_fee = int(rc.get("l1GasPrice", "0x0"), 16)     # Ethereum's base fee at that moment
         raw = unsigned_eip1559(tx)
         l1_pred = int(rpc("base", "eth_call", [{"to": BASE_GAS_PRICE_ORACLE,
                                                 "data": abi_bytes_call(GET_L1_FEE, raw)}, hex(bn)]), 16)
@@ -92,9 +103,13 @@ def main(v2=False):
             "paid_fee_eth": f"{paid / 1e18:.12f}", "eth_usd": px if px else "",
             "paid_fee_usd": f"{paid / 1e18 * px:.6f}" if px else "",
             "typical_fee_usd": f"{typical / 1e18 * px:.6f}" if px else "",
+            "l1_base_fee_gwei": f"{eth_base_fee / 1e9:.6f}",
+            "l1_mainnet_fee_usd": f"{gas * eth_base_fee / 1e18 * px:.6f}" if px else "",
         })
-    prefix = "v2_" if v2 else "base_live_"
+    prefix = SOURCES[run][3]
     write_csv(DATA / "base_live" / f"{prefix}transactions_enriched.csv", rows)
+    if run == "prototype":
+        return
 
     ops = {}
     for r in rows:
@@ -126,25 +141,29 @@ def main(v2=False):
 
 
 def l1_projection(rows, prefix):
-    """The same gas priced at the conditions of each Ethereum mainnet vote of the
-    comparison set (its gas price and the ETH price of its day): median and range,
-    per operation (median gas) and for the whole run."""
-    l1 = [r for r in read_csv(DATA / "baseline" / "baseline_transactions_enriched.csv") if r["chain"] == "ethereum"]
-    cond = [float(r["gas_price_gwei"]) * 1e-9 * float(r["price_usd"]) for r in l1]   # USD per gas
+    """The same gas priced at the Ethereum base fee of the same moment. Every Base
+    receipt records the Ethereum base fee its L1 data fee was computed from
+    (field l1GasPrice), so no other data source is needed. No priority fee is
+    added, which makes this a lower bound on what Ethereum would have charged."""
     ops = {}
     for r in rows:
-        ops.setdefault(r["operation"], []).append(int(r["gas_used"]))
-    items = [(op, int(st.median(g))) for op, g in ops.items()] + [("all transactions", sum(sum(g) for g in ops.values()))]
+        if r["l1_mainnet_fee_usd"] != "":
+            ops.setdefault(r["operation"], []).append((int(r["gas_used"]), float(r["l1_mainnet_fee_usd"]), float(r["paid_fee_usd"])))
     out = []
-    for op, gas in sorted(items, key=lambda x: x[1]):
-        usd = sorted(gas * c for c in cond)
-        out.append({"operation": op, "gas": gas, "l1_votes": len(usd), "median_usd": f"{st.median(usd):.4f}",
-                    "min_usd": f"{usd[0]:.4f}", "max_usd": f"{usd[-1]:.4f}"})
+    for op, g in sorted(ops.items(), key=lambda kv: st.median(x[0] for x in kv[1])):
+        usd = [x[1] for x in g]
+        out.append({"operation": op, "n": len(g), "gas_median": int(st.median(x[0] for x in g)),
+                    "min_usd": f"{min(usd):.4f}", "median_usd": f"{st.median(usd):.4f}", "max_usd": f"{max(usd):.4f}"})
+    every = [x for g in ops.values() for x in g]
+    out.append({"operation": "all transactions", "n": len(every), "gas_median": sum(x[0] for x in every),
+                "min_usd": "", "median_usd": f"{sum(x[1] for x in every):.4f}", "max_usd": ""})
     write_csv(DATA / "base_live" / f"{prefix}l1_projection.csv", out)
+    fees = [float(r["l1_base_fee_gwei"]) for r in rows]
+    print(f"Ethereum base fee during the run: {min(fees):.3f} to {max(fees):.3f} gwei, median {st.median(fees):.3f}")
     for o in out:
-        print(f"  at L1 conditions: {o['operation']:<25} gas {o['gas']:>9,}  median ${o['median_usd']}  range ${o['min_usd']}-{o['max_usd']}")
+        print(f"  on Ethereum Mainnet: {o['operation']:<25} n {o['n']:>2} gas {o['gas_median']:>9,}  ${o['min_usd']} ${o['median_usd']} ${o['max_usd']}")
 
 
 if __name__ == "__main__":
     import sys
-    main(v2="--v2" in sys.argv)
+    main("governor" if "--governor" in sys.argv else "prototype" if "--prototype" in sys.argv else "v2")

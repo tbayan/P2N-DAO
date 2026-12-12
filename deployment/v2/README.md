@@ -101,7 +101,5 @@ digest.
 
 ## F. Afterwards
 
-`transactions.csv` holds every hash. Copy it to
-`data/base_live/pnr_v2_transactions.csv`, then run
-`python3 analysis/base_live_costs.py --v2` to rebuild the cost table from the
-receipts.
+`transactions.csv` holds every hash. Run `python3 analysis/base_live_costs.py`
+to rebuild the cost table from the receipts.

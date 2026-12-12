@@ -39,9 +39,11 @@ contract MemberVotesNFT is ERC721, Ownable, EIP712, ERC721Votes {
 /// because ERC721Votes uses the block-number clock; its length does not change
 /// the gas of any operation measured here.
 contract GovernorBaseline is Governor, GovernorSettings, GovernorCountingSimple, GovernorVotes, GovernorVotesQuorumFraction {
-    constructor(IVotes token)
+    /// The voting period is counted in blocks. It is a stored setting, so its
+    /// value does not change the gas of any operation.
+    constructor(IVotes token, uint256 votingPeriodBlocks)
         Governor("GovernorBaseline")
-        GovernorSettings(0, 302400, 0)
+        GovernorSettings(0, votingPeriodBlocks, 0)
         GovernorVotes(token)
         GovernorVotesQuorumFraction(50)
     {}

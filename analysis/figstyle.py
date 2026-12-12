@@ -1,96 +1,61 @@
-"""One visual style for every figure in the paper.
+"""One visual style for every figure, after the usual artwork rules of journals:
 
-Plain and minimal: Times New Roman (or Liberation Serif, its metric-identical
-TrueType clone) at the printed size, since figures are drawn at the 6.5 in
-text width; thin lines, no shadows, no titles inside
-plots (captions carry the explanation), and four colours with the same meaning
-in every figure. The four were checked for colour-blind separation (OKLab
-Delta E >= 8 between neighbours) and for 3:1 contrast against white.
-Figures are saved as vector PDF for the paper and as PNG for the repository.
+  width       190 mm, the double column (90 and 140 mm are the other two sizes)
+  lettering   Arial, 8.5 to 10 pt at that width (minimum 7 pt, 6 pt for subscripts)
+  lines       about 1 pt for data, between 0.25 and 1.5 pt throughout
+  colour      RGB, a colour-blind safe palette (Okabe and Ito), and a different
+              symbol for every series so that a greyscale print stays readable
+  files       vector PDF with embedded fonts, named Fig1, Fig2, ...
+  captions    title and description stay outside the image
+
+No background, no frame, no grid, no top and right axis. The PNG written beside
+each PDF (1000 dpi, the resolution asked for line art) is for viewing.
 """
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 
+from common import FIGURES
 
-def _times():
-    """Times New Roman if installed, otherwise its metric-identical clones."""
-    have = {f.name for f in font_manager.fontManager.ttflist}
-    # TrueType faces first: they embed cleanly in PDF (Type 42). Liberation
-    # Serif has the metrics of Times New Roman; Nimbus Roman (OpenType/CFF)
-    # would be embedded with a mismatched font type.
-    for name in ("Times New Roman", "Liberation Serif", "Nimbus Roman", "TeX Gyre Termes"):
-        if name in have:
-            return name
-    return "serif"
+WIDTH = 190 / 25.4                    # inches
+_have = {f.name for f in font_manager.fontManager.ttflist}
+# Arial, or Liberation Sans, which has the same letter widths.
+FONT = next(f for f in ("Arial", "Liberation Sans", "Helvetica", "Nimbus Sans", "DejaVu Sans") if f in _have)
 
-
-FONT = _times()
-WIDTH = 6.5          # inches, the text width of the page
-
-# Colours: one meaning each, used the same way in every figure.
-INK = "#1a1a1a"        # text, axes, neutral marks
-GREY = "#8c8c8c"       # reference lines and secondary marks
-GREY_LIGHT = "#c8c8c8"
-L1 = "#2f5597"         # Ethereum mainnet
-ARB = "#5f93d3"        # Arbitrum One
-BASE = "#2a8c6e"       # Base: its DAOs and its fee market
-BASE_DARK = "#1b5e49"
-BASE_LIGHT = "#79b9a2"
-PNR = "#d0622a"        # this work: the PnR DAO's own transactions
-PNR_LIGHT = "#eab196"
-# Background tints for the architecture diagram, from the same hues.
-TINT_OFF = "#f1f1ef"
-TINT_BASE = "#e4f1ec"
-TINT_L1 = "#e6ecf6"
+BLACK = "#000000"
+BLUE = "#0072B2"
+VERMILLION = "#D55E00"
+PURPLE = "#CC79A7"
+GREEN = "#009E73"
+DARK_GREEN = "#00513B"
+GREY = "#7f7f7f"                      # leaders and reference lines only
 
 plt.rcParams.update({
-    "font.family": "serif",
-    "font.serif": [FONT, "Nimbus Roman", "DejaVu Serif"],
-    "mathtext.fontset": "custom",
-    "mathtext.rm": FONT,
-    "mathtext.it": f"{FONT}:italic",
-    "mathtext.bf": f"{FONT}:bold",
-    "mathtext.cal": FONT,
-    "mathtext.sf": FONT,
-    "font.size": 9,
-    "axes.labelsize": 9.5,
-    "xtick.labelsize": 9,
-    "ytick.labelsize": 9,
-    "legend.fontsize": 9,
-    "axes.linewidth": 0.6,
-    "axes.edgecolor": INK,
-    "axes.labelcolor": INK,
-    "text.color": INK,
-    "xtick.color": INK,
-    "ytick.color": INK,
-    "xtick.major.width": 0.6,
-    "ytick.major.width": 0.6,
-    "xtick.minor.width": 0.4,
-    "ytick.minor.width": 0.4,
-    "xtick.major.size": 3,
-    "ytick.major.size": 3,
-    "xtick.minor.size": 1.8,
-    "ytick.minor.size": 1.8,
-    "lines.linewidth": 1.0,
-    "lines.markersize": 3.5,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "axes.grid": False,
-    "legend.frameon": False,
-    "legend.handlelength": 1.6,
-    "figure.facecolor": "white",
-    "axes.facecolor": "white",
-    "savefig.facecolor": "white",
-    "savefig.dpi": 600,
-    "savefig.bbox": "tight",
-    "savefig.pad_inches": 0.03,
-    "pdf.fonttype": 42,
-})
+    "font.family": "sans-serif", "font.sans-serif": [FONT], "font.size": 9,
+    "mathtext.fontset": "custom", "mathtext.rm": FONT, "mathtext.it": f"{FONT}:italic",
+    "mathtext.bf": f"{FONT}:bold", "mathtext.cal": FONT, "mathtext.sf": FONT,
+    "axes.labelsize": 10, "xtick.labelsize": 9, "ytick.labelsize": 9, "legend.fontsize": 9,
+    "axes.spines.top": False, "axes.spines.right": False, "axes.grid": False, "axes.linewidth": 0.8,
+    "xtick.direction": "out", "ytick.direction": "out",
+    "xtick.major.size": 4, "ytick.major.size": 4, "xtick.minor.size": 2, "ytick.minor.size": 2,
+    "xtick.major.width": 0.8, "ytick.major.width": 0.8, "xtick.minor.width": 0.5, "ytick.minor.width": 0.5,
+    "lines.linewidth": 1.0, "legend.frameon": False,
+    "figure.facecolor": "white", "axes.facecolor": "white", "savefig.facecolor": "white",
+    "pdf.fonttype": 42})
 
 
-def panel_label(ax, letter):
-    """A small '(a)' at the top left of a panel, outside the plot area."""
-    ax.text(-0.02, 1.03, f"({letter})", transform=ax.transAxes, ha="right", va="bottom",
-            fontsize=10)
+def save(fig, name):
+    """Write figures/<name>.pdf and figures/<name>.png at the size of the figure."""
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    FIGURES.mkdir(exist_ok=True)
+    fig.savefig(FIGURES / f"{name}.pdf", metadata={"CreationDate": None})
+    png = FIGURES / f"{name}.png"
+    fig.savefig(png, dpi=1000)
+    with Image.open(png) as im:
+        flat = im.convert("RGB")                                  # no alpha channel
+    flat.save(png, dpi=(1000, 1000), optimize=True)
+    w, h = fig.get_size_inches()
+    print(f"{name}: {w * 25.4:.0f} x {h * 25.4:.0f} mm, {FONT}")
+    plt.close(fig)

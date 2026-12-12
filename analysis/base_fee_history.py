@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""What the PnR DAO operations cost on Base under the fee conditions the
-network actually went through, from Dencun to the end of November 2026.
+"""What the DAO operations cost on Base Mainnet under the fee conditions of 2026:
+one sample a day from 1 January to 11 December 2026, the last day of the live
+run. Base raised its minimum base fee three times in the first weeks of the year
+(22 January, 2 and 19 February), so the samples cover the time before and after.
 
 Gas is a deterministic function of the code, the call and the storage state
 it touches, so repeating a transaction from the same state reproduces its gas
@@ -8,12 +10,12 @@ exactly. What varies between runs is the price. This script therefore takes
 each operation's real transaction from the live run (data/base_live/) and
 prices it against the Base fee market at many past moments:
 
-  every SAMPLE_EVERY_DAYS days, at a pseudo-random hour (seeded, so the
-  samples cover all times of day), the script reads eth_feeHistory for the
-  1,024 blocks (about 34 minutes) ending there, takes the median base fee and
-  the median of the per-block median priority fees as the typical gas price,
-  and asks the GasPriceOracle predeploy for the L1 data fee of the same
-  unsigned transaction at that block. The fee is
+  every day, at a pseudo-random time (seeded, so the samples cover all times
+  of day), the script reads eth_feeHistory for the 1,024 blocks ending there,
+  takes the median base fee and the median of the per-block median priority
+  fees as the typical gas price, and asks the GasPriceOracle predeploy for the
+  L1 data fee of the same unsigned transaction at that block and for the
+  Ethereum base fee it knows at that moment. The fee is
       gas_used * typical_price + l1_fee,
   priced at the ETH/USD daily close of the sample date.
 
@@ -30,13 +32,24 @@ from base_live_costs import GET_L1_FEE, abi_bytes_call
 from common import (BASE_GAS_PRICE_ORACLE, DATA, base_block_at, load_daily_prices, read_csv,
                     rpc, unsigned_eip1559, write_csv)
 
-START = datetime(2024, 3, 14, tzinfo=timezone.utc)   # Base activated blob posting (Ecotone) at 00:00 UTC
-END = datetime(2026, 11, 30, tzinfo=timezone.utc)
-SAMPLE_EVERY_DAYS = 2
+# (first day, last day, seed of the random times). The second period was sampled
+# first; the first was added later with its own seed, so no sample changed.
+PERIODS = [(datetime(2026, 1, 1, tzinfo=timezone.utc), datetime(2026, 2, 19, tzinfo=timezone.utc), 20260101),
+           (datetime(2026, 2, 20, tzinfo=timezone.utc), datetime(2026, 12, 11, tzinfo=timezone.utc), 20260220)]
+L1_BASE_FEE = "0x519b4bd3"   # GasPriceOracle.l1BaseFee()
 SAMPLES = DATA / "base_fees" / "base_fee_samples.csv"
 LIVE = DATA / "base_live" / "v2_transactions_enriched.csv"   # the live run of the deployed contract
 RUN_DAY = "2026-12-10"
 TX_SET = "deployed-2026-12"   # which live transactions the cached L1 fees belong to
+
+
+FIELDS = ["sample_utc", "block", "base_fee_median_gwei", "base_fee_max_gwei", "tip_median_gwei",
+          "ethereum_base_fee_gwei", "l1_tx_set"]
+
+
+def ethereum_base_fee(block):
+    """Ethereum's base fee as the Base network knew it at this block, in gwei."""
+    return f"{int(rpc('base', 'eth_call', [{'to': BASE_GAS_PRICE_ORACLE, 'data': L1_BASE_FEE}, hex(block)]), 16) / 1e9:.6f}"
 
 
 def representative_txs():
@@ -55,11 +68,11 @@ def representative_txs():
 
 
 def sample_times():
-    rnd = random.Random(20240314)
-    t = START
-    while t <= END:
-        yield t + timedelta(seconds=rnd.randrange(86400))
-        t += timedelta(days=SAMPLE_EVERY_DAYS)
+    for t, last, seed in PERIODS:
+        rnd = random.Random(seed)
+        while t <= last:
+            yield t + timedelta(seconds=rnd.randrange(86400))
+            t += timedelta(days=1)
 
 
 def main():
@@ -70,6 +83,8 @@ def main():
     for t in sample_times():
         key = t.strftime("%Y-%m-%d %H:%M:%S")
         if key in done and done[key].get("l1_tx_set") == TX_SET:
+            if not done[key].get("ethereum_base_fee_gwei"):      # column added later
+                done[key]["ethereum_base_fee_gwei"] = ethereum_base_fee(int(done[key]["block"]))
             continue
         if key in done:          # fee market already sampled; only the L1 fees are for other transactions
             old = done[key]
@@ -83,15 +98,17 @@ def main():
             row = {"sample_utc": key, "block": block, "base_fee_median_gwei": f"{st.median(base) / 1e9:.6f}",
                    "base_fee_max_gwei": f"{max(base) / 1e9:.6f}", "tip_median_gwei": f"{st.median(tips) / 1e9:.6f}"}
         row["l1_tx_set"] = TX_SET
+        row["ethereum_base_fee_gwei"] = ethereum_base_fee(block)
         for op in ops:
             l1 = int(rpc("base", "eth_call", [{"to": BASE_GAS_PRICE_ORACLE,
                                                 "data": abi_bytes_call(GET_L1_FEE, rep[op]["unsigned"])}, hex(block)]), 16)
             row[f"l1fee_wei_{op}"] = l1
         rows.append(row)
         if len(rows) % 10 == 0:
-            write_csv(SAMPLES, rows)
+            write_csv(SAMPLES, rows, FIELDS + [f"l1fee_wei_{op}" for op in ops])
             print("samples:", len(rows), key, flush=True)
-    write_csv(SAMPLES, rows)
+    rows.sort(key=lambda r: r["sample_utc"])
+    write_csv(SAMPLES, rows, FIELDS + [f"l1fee_wei_{op}" for op in ops])
     summarise(rows, rep)
 
 
@@ -103,7 +120,7 @@ def pct(xs, q):
 
 
 def summarise(rows, rep=None):
-    eth = load_daily_prices("ETH")
+    eth = load_daily_prices()
     live = read_csv(LIVE)
     if rep is None:
         rep = {}
@@ -120,12 +137,12 @@ def summarise(rows, rep=None):
             dates.append(r["sample_utc"][:10])
         run = [u for u, d in zip(usd, dates) if d[:7] == RUN_DAY[:7]]
         out.append({"operation": op, "gas": rep[op]["gas"], "samples": len(usd),
-                    "median_usd": f"{pct(usd, .5):.5f}", "p05_usd": f"{pct(usd, .05):.5f}",
-                    "p25_usd": f"{pct(usd, .25):.5f}", "p75_usd": f"{pct(usd, .75):.5f}",
-                    "p95_usd": f"{pct(usd, .95):.5f}", "max_usd": f"{max(usd):.5f}",
+                    "median_usd": f"{pct(usd, .5):.8f}", "p05_usd": f"{pct(usd, .05):.8f}",
+                    "p25_usd": f"{pct(usd, .25):.8f}", "p75_usd": f"{pct(usd, .75):.8f}",
+                    "p95_usd": f"{pct(usd, .95):.8f}", "max_usd": f"{max(usd):.8f}",
                     "max_on": dates[usd.index(max(usd))],
                     "share_below_1_cent": f"{sum(u < 0.01 for u in usd) / len(usd):.4f}",
-                    "run_month_median_usd": f"{st.median(run):.5f}" if run else ""})
+                    "run_month_median_usd": f"{st.median(run):.8f}" if run else ""})
     write_csv(DATA / "base_live" / "pnr_cost_distribution.csv", out)
     for o in out:
         print(f"{o['operation']:<20} gas {o['gas']:>7,}  median ${o['median_usd']}  p5-p95 ${o['p05_usd']}-{o['p95_usd']}"

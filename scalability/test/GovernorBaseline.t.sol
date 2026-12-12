@@ -57,7 +57,7 @@ contract GovernorBaselineTest is TxGas {
         vm.prank(OWNER, OWNER);
         MemberVotesNFT token = new MemberVotesNFT();
         vm.prank(OWNER, OWNER);
-        GovernorBaseline gov = new GovernorBaseline(IVotes(address(token)));
+        GovernorBaseline gov = new GovernorBaseline(IVotes(address(token)), 302400);
         uint256 blk = block.number;
         for (uint256 i = 0; i < N; i++) {
             vm.roll(++blk);

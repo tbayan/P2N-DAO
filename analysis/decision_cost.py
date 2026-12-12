@@ -38,7 +38,7 @@ def harness_agreement():
     """The live run replayed in the harness (scalability/test/Replay.t.sol):
     gas of each of the 37 transactions against its receipt."""
     rows = read_csv(ROOT / "scalability" / "out" / "replay.csv")
-    live = {f"{r['session']}.{r['step']}": r["label"] for r in read_csv(DATA / "base_live" / "pnr_v2_transactions.csv")}
+    live = {f"{r['session']}.{r['step']}": r["label"] for r in read_csv(ROOT / "deployment" / "v2" / "transactions.csv")}
     out = [{"step": r["step"], "label": live[r["step"]], "harness_gas": r["replay_gas"], "live_gas": r["live_gas"]} for r in rows]
     write_csv(DATA / "scalability" / "harness_vs_live.csv", out)
     print(f"replay of the live run: {sum(r['harness_gas'] == r['live_gas'] for r in out)} of {len(out)} transactions match their receipt exactly")
@@ -51,7 +51,7 @@ def decision_gas(n, g):
 
 def main():
     g = harness_gas()
-    eth = load_daily_prices("ETH")
+    eth = load_daily_prices()
     live = read_csv(LIVE)
     run_price = st.median(float(r["block_base_fee_gwei"]) + float(r["block_median_tip_gwei"]) for r in live) * 1e-9
     run_l1 = st.median(float(r["l1_fee_eth"]) for r in live if r["operation"] == "vote")

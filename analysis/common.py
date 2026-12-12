@@ -1,13 +1,12 @@
 """Shared paths and helpers for the PnR DAO analysis scripts.
 
 Everything the scripts read comes from three places: the CSV files under
-data/, public JSON-RPC endpoints of the four chains, and the Coinbase Exchange
-public candle API for daily prices. Fetched values are written back under
+data/, the public JSON-RPC endpoint of Base, and the Coinbase Exchange public
+candle API for daily prices. Fetched values are written back under
 data/ so that every figure and table can be rebuilt offline.
 """
 import csv
 import json
-import shutil
 import time
 import urllib.request
 from datetime import datetime, timezone
@@ -21,9 +20,6 @@ FIGURES = ROOT / "figures"   # generated output, not tracked
 # null for receipts they have not indexed, so a null answer to a query that
 # must have one is treated as a failure and the next endpoint is tried.
 RPC = {
-    "ethereum": ["https://eth.drpc.org", "https://ethereum-rpc.publicnode.com"],
-    "arbitrum": ["https://arb1.arbitrum.io/rpc"],
-    "polygon": ["https://polygon.drpc.org"],
     "base": ["https://mainnet.base.org"],
 }
 MUST_EXIST = {"eth_getTransactionReceipt", "eth_getBlockByNumber", "eth_getTransactionByHash"}
@@ -37,9 +33,6 @@ BASE_GENESIS_TS = 1686789347
 BASE_DENIM_LAST_2S_BLOCK = 53556127
 BASE_DENIM_TS = 1793901601
 BASE_GAS_PRICE_ORACLE = "0x420000000000000000000000000000000000000F"
-
-# Ethereum mainnet activated EIP-4844 (Dencun) at 13:55 UTC on 13 March 2024.
-DENCUN_UTC = datetime(2024, 3, 13, 13, 55, tzinfo=timezone.utc)
 
 
 def rpc(chain, method, params, retries=6):
@@ -97,36 +90,11 @@ def write_csv(path, rows, fields=None):
     return path
 
 
-def save_figure(fig, name, **kw):
-    """Write a figure to figures/ as PNG (600 dpi) and as vector PDF."""
-    FIGURES.mkdir(exist_ok=True)
-    stem = FIGURES / Path(name).stem
-    fig.savefig(stem.with_suffix(".png"), **kw)
-    fig.savefig(stem.with_suffix(".pdf"), **kw)
-    return stem.with_suffix(".png")
-
-
 # ---------------------------------------------------------------- prices
-def load_daily_prices(symbol):
-    """Daily close in USD keyed by 'YYYY-MM-DD'.
-
-    ETH before 15 October 2025 comes from the Etherscan daily price export
-    (data/prices/eth_usd_daily_etherscan.csv). Later ETH dates, and POL, come
-    from Coinbase Exchange daily candles saved by fetch_prices.py. Where both
-    sources cover a date, Etherscan is used, so the 2025 baselines are priced
-    exactly as before the correction."""
-    prices = {}
-    cb = DATA / "prices" / f"{symbol.lower()}_usd_daily_coinbase.csv"
-    if cb.exists():
-        for r in read_csv(cb):
-            prices[r["date"]] = float(r["close"])
-    if symbol.upper() == "ETH":
-        for r in read_csv(DATA / "prices" / "eth_usd_daily_etherscan.csv"):
-            m, d, y = r["Date(UTC)"].split("/")
-            v = float(r["Value"])
-            if v > 0:
-                prices[f"{int(y):04d}-{int(m):02d}-{int(d):02d}"] = v
-    return prices
+def load_daily_prices():
+    """Daily ETH close in USD keyed by 'YYYY-MM-DD' (Coinbase Exchange daily
+    candles in UTC, saved by fetch_prices.py)."""
+    return {r["date"]: float(r["close"]) for r in read_csv(DATA / "eth_usd_daily.csv")}
 
 
 # ---------------------------------------------------------------- RLP

@@ -48,11 +48,12 @@ report only after the opening period; the member count matches the active set).
 transactions of the live run (`live/run.txt`: sender, value, block timestamp,
 calldata and gas, read from Base) against the contract at its live address, and
 fails unless the gas of every one equals its receipt. It is the check on which
-the measurements below rest.
+the measurements below rest. `test/ReplayGovernor.t.sol` does the same for the 14
+transactions of the standard governor (`live/governor_run.txt`).
 
 **`test/Scalability.t.sol`** (`forge test --match-test test_GasScaling`) runs
 three experiments and writes `out/scalability_gas.csv` (copied to
-`../data/scalability/`), plotted by `../analysis/plot_scalability.py`:
+`../data/scalability/`), plotted by `../analysis/fig4_scalability.py`:
 
 1. **Size sweep.** Eighteen operations in a DAO of 10, 50, 100, 250, 500 and
    1000 members. Each costs the same at every size, to the gas unit.
@@ -65,10 +66,13 @@ three experiments and writes `out/scalability_gas.csv` (copied to
 burning the member's deal tokens and moving the last member into its place.
 
 **`test/GovernorBaseline.t.sol`** (`forge test --match-test test_GovernorBaseline`)
-compares the PnR DAO with `src/GovernorBaseline.sol`, an OpenZeppelin 4.9.6
+compares, in a local test, the PnR DAO with `src/GovernorBaseline.sol`, an OpenZeppelin 4.9.6
 governor with one ERC721Votes membership token per member, a quorum of half the
 membership and no timelock, over the same lifecycle on a 10-member DAO. It
-writes `out/governor_baseline_gas.csv` (copied to `../data/scalability/`).
+writes `out/governor_baseline_gas.csv` (copied to `../data/scalability/`). Its
+values equal those of the live runs except for the first proposal of the PnR DAO,
+which depends on its text, the first mint, and the execution in the governor,
+which costs 681 gas more with ten members than with four.
 
 ## How gas is measured
 

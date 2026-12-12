@@ -1,0 +1,14 @@
+{
+  "chain_id": 8453,
+  "governor": "0x8447b57Fe489dCB66B033a14f99554e540c4911C",
+  "governor_tx": "0x4bf1e85df42d351b567caf2fd74ad1f38485effaf73359501558a92d70bbd21d",
+  "token": "0x727429ce619CE4c35cBB694444a35CFeddca1F5D",
+  "token_tx": "0x7b7a57684c4f1169e7331f686095b212a4835dd6375cd9d87cff0fd42e4dd80c",
+  "deployer": "0xae8f25fc3c3cA9dcF2d87bd7C1d732420e2DF835",
+  "voting_period_blocks": 1500,
+  "quorum_percent": 50,
+  "recorded_utc": "2026-12-12 21:36:21",
+  "compiler": "solc 0.8.19, optimizer on (200 runs), EVM version paris",
+  "openzeppelin": "4.9.6",
+  "source": "scalability/src/GovernorBaseline.sol"
+}

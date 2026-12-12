@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""Download daily USD prices from the Coinbase Exchange public candle API and
-save them under data/prices/, so that every later script prices transactions
-offline and reproducibly.
+"""Download the daily ETH close in USD for 2026 from the Coinbase Exchange public
+candle API and save it as data/eth_usd_daily.csv, so that every later script
+prices transactions offline and reproducibly. Days already in the file are kept
+as they are, because Coinbase now and then revises an old candle.
 
-ETH-USD is fetched from 1 March 2024 (two weeks before Dencun) to the end
-date, which covers the Base fee-history study and the 22 live transactions.
-POL-USD is fetched for October 2025, the month of the Polygon block in the
-baseline set. Earlier ETH dates are already covered by the Etherscan export.
-
-Usage:  python3 analysis/fetch_prices.py [END_DATE]   (default 2026-11-30)
+Usage:  python3 analysis/fetch_prices.py [END_DATE]   (default: yesterday, UTC)
 """
 import json
 import sys
@@ -16,7 +12,7 @@ import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from common import DATA, write_csv
+from common import DATA, read_csv, write_csv
 
 API = "https://api.exchange.coinbase.com/products/{pair}/candles?granularity=86400&start={s}&end={e}"
 
@@ -44,8 +40,10 @@ def candles(pair, start, end):
 
 
 if __name__ == "__main__":
-    end = datetime.fromisoformat(sys.argv[1] if len(sys.argv) > 1 else "2026-11-30").replace(tzinfo=timezone.utc)
-    eth = candles("ETH-USD", datetime(2024, 3, 1, tzinfo=timezone.utc), end + timedelta(days=1))
-    pol = candles("POL-USD", datetime(2025, 10, 1, tzinfo=timezone.utc), datetime(2025, 11, 1, tzinfo=timezone.utc))
-    print("wrote", write_csv(DATA / "prices" / "eth_usd_daily_coinbase.csv", eth), len(eth), "days")
-    print("wrote", write_csv(DATA / "prices" / "pol_usd_daily_coinbase.csv", pol), len(pol), "days")
+    out = DATA / "eth_usd_daily.csv"
+    have = {r["date"]: r for r in read_csv(out)} if out.exists() else {}
+    yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")
+    end = datetime.fromisoformat(sys.argv[1] if len(sys.argv) > 1 else yesterday).replace(tzinfo=timezone.utc)
+    new = {r["date"]: r for r in candles("ETH-USD", datetime(2026, 1, 1, tzinfo=timezone.utc), end + timedelta(days=1))}
+    rows = {**new, **have}
+    print("wrote", write_csv(out, [rows[d] for d in sorted(rows)]), len(rows), "days,", len(set(new) - set(have)), "new")
