@@ -128,6 +128,11 @@ The contracts are research prototypes and have not been audited.
 verifier-only; in this deployment the owner and the verifier are the same
 account.
 
+## Licence
+
+Released under the [MIT License](LICENSE). The ETH prices in
+`data/eth_usd_daily.csv` come from the public API of Coinbase Exchange.
+
 ## Citation
 
 For the code and data in this repository:
