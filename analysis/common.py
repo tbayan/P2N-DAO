@@ -1,4 +1,4 @@
-"""Shared paths and helpers for the PnR DAO analysis scripts.
+"""Shared paths and helpers for the P2N-DAO analysis scripts.
 
 Everything the scripts read comes from three places: the CSV files under
 data/, the public JSON-RPC endpoint of Base, and the Coinbase Exchange public

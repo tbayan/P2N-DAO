@@ -28,7 +28,7 @@ SIZES = [100, 1_000, 10_000]
 def harness_gas():
     g = {}
     for r in read_csv(DATA / "scalability" / "governor_baseline_gas.csv"):
-        if r["system"] == "PnR DAO":
+        if r["system"] == "P2N-DAO":
             g[(r["operation"], r["state"])] = int(r["tx_gas"])
     return {"propose": g[("propose", "first proposal")], "vote_first": g[("vote", "first vote for")],
             "vote_later": g[("vote", "later vote for")], "execute": g[("execute", "passed (reputation penalty)")]}
@@ -36,8 +36,13 @@ def harness_gas():
 
 def harness_agreement():
     """The live run replayed in the harness (scalability/test/Replay.t.sol):
-    gas of each of the 37 transactions against its receipt."""
-    rows = read_csv(ROOT / "scalability" / "out" / "replay.csv")
+    gas of each of the 37 transactions against its receipt. The replay is the
+    output of "forge test"; without it the committed comparison stays as it is."""
+    replay = ROOT / "scalability" / "out" / "replay.csv"
+    if not replay.exists():
+        print("no replay.csv in scalability/out (run forge test there): harness_vs_live.csv left as it is")
+        return
+    rows = read_csv(replay)
     live = {f"{r['session']}.{r['step']}": r["label"] for r in read_csv(ROOT / "deployment" / "v2" / "transactions.csv")}
     out = [{"step": r["step"], "label": live[r["step"]], "harness_gas": r["replay_gas"], "live_gas": r["live_gas"]} for r in rows]
     write_csv(DATA / "scalability" / "harness_vs_live.csv", out)

@@ -4,7 +4,7 @@ pragma solidity ^0.8.19;
 import "../src/PnRDAOv2.sol";
 import "./TxGas.sol";
 
-/// Gas of every operation of the PnR DAO contract as the membership grows, of
+/// Gas of every operation of the P2N-DAO contract as the membership grows, of
 /// batch punishment as the batch grows, and of proposing and voting as open
 /// proposals accumulate. Every figure is the gas of a whole transaction.
 /// Run with: forge test --match-test test_GasScaling

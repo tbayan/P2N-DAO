@@ -22,7 +22,7 @@ prices it against the Base fee market at many past moments:
 Writes data/base_fees/base_fee_samples.csv (one row per sample, resumable)
 and data/base_live/pnr_cost_distribution.csv (one row per operation).
 
-Usage:  python3 analysis/base_fee_history.py      (about 20 minutes on public RPC)
+Usage:  python3 analysis/base_fee_history.py      (about 30 minutes on a public RPC)
 """
 import random
 import statistics as st

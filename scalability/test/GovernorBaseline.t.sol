@@ -5,7 +5,7 @@ import "../src/PnRDAOv2.sol";
 import "../src/GovernorBaseline.sol";
 import "./TxGas.sol";
 
-/// Like-for-like gas comparison of the PnR DAO and a standard OpenZeppelin
+/// Like-for-like gas comparison of P2N-DAO and a standard OpenZeppelin
 /// governor: same compiler, optimiser and EVM target, same membership (10),
 /// the same storage state for each pair of operations (a first vote on a
 /// proposal against a later one), and the gas of whole transactions, as a
@@ -36,21 +36,21 @@ contract GovernorBaselineTest is TxGas {
         for (uint256 i = 0; i < N; i++) {
             bytes32 c = keccak256(abi.encode("commitment", i));
             uint256 g = send(OWNER, d, 0, abi.encodeCall(dao.attest, (addr(i), c)));
-            if (i == N - 1) record("PnR DAO", "verify identity", "member 10", g);
+            if (i == N - 1) record("P2N-DAO", "verify identity", "member 10", g);
             g = send(addr(i), d, 0, abi.encodeCall(dao.joinDAO, (c)));
-            if (i == 0) record("PnR DAO", "join", "first member", g);
-            if (i == N - 1) record("PnR DAO", "join", "member 10", g);
+            if (i == 0) record("P2N-DAO", "join", "first member", g);
+            if (i == N - 1) record("P2N-DAO", "join", "member 10", g);
         }
-        record("PnR DAO", "propose", "first proposal", send(addr(0), d, 0, abi.encodeCall(dao.createProposal,
+        record("P2N-DAO", "propose", "first proposal", send(addr(0), d, 0, abi.encodeCall(dao.createProposal,
             (addr(N - 1), "penalty", PnRDAOv2.ProposalType.REPUTATION_PENALTY, PnRDAOv2.PunishmentSeverity.WARNING, bytes32(0)))));
         for (uint256 i = 0; i < 7; i++) {
             uint256 g = send(addr(i), d, 0, abi.encodeCall(dao.vote, (1, i < 6, none)));
-            if (i == 0) record("PnR DAO", "vote", "first vote for", g);
-            if (i == 1) record("PnR DAO", "vote", "later vote for", g);
-            if (i == 6) record("PnR DAO", "vote", "first vote against", g);
+            if (i == 0) record("P2N-DAO", "vote", "first vote for", g);
+            if (i == 1) record("P2N-DAO", "vote", "later vote for", g);
+            if (i == 6) record("P2N-DAO", "vote", "first vote against", g);
         }
         clock += dao.VOTING_PERIOD() + 1;
-        record("PnR DAO", "execute", "passed (reputation penalty)", send(addr(0), d, 0, abi.encodeCall(dao.executeProposal, (1))));
+        record("P2N-DAO", "execute", "passed (reputation penalty)", send(addr(0), d, 0, abi.encodeCall(dao.executeProposal, (1))));
     }
 
     function measureGovernor() internal {

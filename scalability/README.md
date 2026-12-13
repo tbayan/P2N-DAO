@@ -1,6 +1,6 @@
 # Gas harness
 
-Foundry tests for the PnR DAO contract deployed on Base mainnet at
+Foundry tests for the P2N-DAO contract (`PnRDAOv2`) deployed on Base Mainnet at
 [`0x369e77E8C6dB4b6152ec38Ee6a60E54482E155B3`](https://repo.sourcify.dev/8453/0x369e77E8C6dB4b6152ec38Ee6a60E54482E155B3).
 `src/PnRDAOv2.sol` is a copy of `../contracts/PnRDAOv2.sol`; the deployment
 script refuses to run if the two differ.
@@ -66,11 +66,11 @@ three experiments and writes `out/scalability_gas.csv` (copied to
 burning the member's deal tokens and moving the last member into its place.
 
 **`test/GovernorBaseline.t.sol`** (`forge test --match-test test_GovernorBaseline`)
-compares, in a local test, the PnR DAO with `src/GovernorBaseline.sol`, an OpenZeppelin 4.9.6
-governor with one ERC721Votes membership token per member, a quorum of half the
+compares, in a local test, P2N-DAO with `src/GovernorBaseline.sol`, an OpenZeppelin
+4.9.6 governor with one ERC721Votes membership token per member, a quorum of half the
 membership and no timelock, over the same lifecycle on a 10-member DAO. It
 writes `out/governor_baseline_gas.csv` (copied to `../data/scalability/`). Its
-values equal those of the live runs except for the first proposal of the PnR DAO,
+values equal those of the live runs except for the first proposal of P2N-DAO,
 which depends on its text, the first mint, and the execution in the governor,
 which costs 681 gas more with ten members than with four.
 

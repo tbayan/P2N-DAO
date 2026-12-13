@@ -14,7 +14,7 @@ interface Vm3 {
     function toString(uint256) external pure returns (string memory);
 }
 
-/// Checks the rules of the PnR DAO contract (admission with an attested
+/// Checks the rules of the P2N-DAO contract (admission with an attested
 /// commitment, no return after removal, no self-deal, buyer protection,
 /// dispute resolution and refunds, disclosure only after a vote and only with
 /// a valid opening, constant-time removal, a token only the DAO can burn).
@@ -80,7 +80,7 @@ contract PnRDAOv2Test {
         require(ok, what);
     }
 
-    // ------------------------------------------------------------ the fixes
+    // ------------------------------------------------------------ the rules
 
     function test_RemovedMemberCannotRejoin() public {
         freshDAO(N);

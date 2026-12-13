@@ -1,20 +1,27 @@
-# PnR DAO: contracts, data and analysis
+# P2N-DAO: contracts, data and analysis
 
-Research artefact for *A Privacy-Preserving DAO Model Using NFT Authentication
-for the Punishment not Reward Blockchain Architecture* (preprint
-arXiv:2405.13156).
+Code and data for *P2N-DAO: A Pseudonymous Dual-NFT DAO Model with Conditional
+Identity Disclosure for the Punishment not Reward Blockchain Architecture* by
+Talgar Bayan and Richard Banach.
 
-The PnR DAO is a governance design in which cooperation rests on reputation and
-graduated sanctions rather than token rewards. A soulbound ERC-721 token, issued
-after identity verification, gives each verified address one vote; ERC-1155
-tokens record deals between members; and each member's identity is represented
-on-chain by a commitment that governance can vote to disclose.
+P2N-DAO is a DAO model for the Punishment not Reward (PnR) blockchain
+architecture, in which good conduct rests on reputation and graduated sanctions
+instead of token rewards. It uses two kinds of token. A soulbound ERC-721 token,
+issued after identity verification, gives each verified address one vote, and
+ERC-1155 tokens record the deals and disputes between members. A member's real
+identity stays off-chain behind a hash commitment, and the contract accepts its
+opening only after the members have voted for removal with disclosure.
 
-This repository holds the deployed contract source, the on-chain data, the
-scripts that rebuild every table and figure in the paper from the chain, and a
-Foundry harness for gas measurements.
+This repository holds the source of the deployed contracts, the scripts that
+deployed and ran them, the data of the live runs, the scripts that rebuild the
+measured results and the figures, and a Foundry harness for gas measurements.
 
-## Deployment (Base mainnet, chain ID 8453)
+**Names.** The model was called "PnR DAO" in earlier versions. The contract on
+Base carries the name it was deployed under, `PnRDAOv2`. The deployed sources are
+kept exactly as they were verified, so the earlier name remains in them, in the
+tag of the identity commitments and in the name of this repository.
+
+## Deployment (Base Mainnet, chain ID 8453)
 
 The contract in `contracts/PnRDAOv2.sol` was deployed on 10 December 2026 with
 the scripts in `deployment/v2/` and is verified on Sourcify (exact match).
@@ -43,8 +50,9 @@ off-chain is a member's real identity.
 
 A standard OpenZeppelin 4.9.6 governor (`scalability/src/GovernorBaseline.sol`)
 was deployed on Base on 12 December 2026 with `deployment/governor/run.sh` and
-run with the same four accounts: four admissions, one proposal, four votes and
-one execution, 14 transactions in all. Both contracts are verified on Sourcify
+run with the same four accounts: four admissions (a mint and a delegation each),
+one proposal, four votes and one execution, which makes 14 transactions after the
+two deployments. Both contracts are verified on Sourcify
 (exact match).
 
 | Contract | Address |
@@ -62,7 +70,7 @@ disclosure of the present contract, and no result is based on it.
 ## Layout
 
 ```
-contracts/PnRDAOv2.sol    the deployed contract (DAO contract, AuthenticationNFT, DealRecordNFT)
+contracts/PnRDAOv2.sol    the P2N-DAO contracts as deployed (DAO contract, AuthenticationNFT, DealRecordNFT)
 contracts/PnRDAO.sol      the prototype of June 2026
 deployment/v2/            scripts that deployed the contract and ran its lifecycle; transactions.csv
 deployment/governor/      script that deployed and ran the standard governor; transactions.csv
@@ -88,13 +96,13 @@ Python 3.10 or later, `pip install -r requirements.txt`, then from `analysis/`:
 | `fetch_prices.py` | Coinbase Exchange public API | `data/eth_usd_daily.csv` |
 | `base_live_costs.py [--governor \| --prototype]` | transaction hashes; receipts, blocks, fee history and L1 fee oracle on Base | `data/base_live/*_transactions_enriched.csv`, `*_cost_summary.csv`, `*_l1_projection.csv` (the same gas at the Ethereum base fee in the receipts) |
 | `base_fee_history.py` | Base fee history and L1 fee oracle (about 30 minutes from scratch) | `data/base_fees/base_fee_samples.csv`, `data/base_live/pnr_cost_distribution.csv` |
-| `decision_cost.py` | harness output, fee samples | `data/scalability/decision_cost.csv` |
+| `decision_cost.py` | harness results, live run, fee samples | `data/scalability/decision_cost.csv` |
 | `moonwell_votes.py [--refresh]` | `data/moonwell_votes.csv`; receipts on Base | the same file |
 | `fig1_architecture.py`, `fig2_protocol.py`, `fig3_gas.py`, `fig4_fees.py`, `fig5_scalability.py` | the CSVs above | `figures/Fig1` to `Fig5`, PDF and PNG |
 
-Each script that touches the network writes what it read under `data/`, so the
-tables and figures can be rebuilt offline from the committed files. Every
-transaction hash can be checked on BaseScan.
+Each script that reads from the network saves what it read under `data/`, so the
+figures and the decision costs can be rebuilt offline from the committed files.
+Every transaction hash can be checked on BaseScan.
 
 For the gas harness see [`scalability/README.md`](scalability/README.md)
 (`forge test`).
@@ -121,6 +129,20 @@ verifier-only; in this deployment the owner and the verifier are the same
 account.
 
 ## Citation
+
+For the code and data in this repository:
+
+```bibtex
+@misc{bayan2026p2ndao,
+  title        = {{P2N-DAO}: contracts, data and analysis},
+  author       = {Bayan, Talgar and Banach, Richard},
+  year         = {2026},
+  howpublished = {\url{https://github.com/tbayan/PnR_DAO}}
+}
+```
+
+An earlier version of the model is described in a preprint, which keeps its
+original title:
 
 ```bibtex
 @article{bayan2024privacy,

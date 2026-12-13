@@ -1,7 +1,7 @@
-# PnR DAO on Base mainnet: runbook
+# P2N-DAO on Base Mainnet: runbook
 
 This folder holds the scripts that deployed `contracts/PnRDAOv2.sol` on Base
-mainnet and ran its full lifecycle as real transactions: admission, deals
+Mainnet and ran its full lifecycle as real transactions: admission, deals
 (confirmed, claimed after silence, disputed and resolved by vote, refunded after
 expiry), punishment, and a removal with verified identity disclosure.
 
@@ -10,7 +10,7 @@ lifecycle runs in two sessions one day apart. The length of a period does not
 change the gas of any operation.
 
 The scripts use [Foundry](https://getfoundry.sh) (`forge`, `cast`). They were
-rehearsed end to end on a local fork of Base mainnet before any real use: the
+rehearsed end to end on a local fork of Base Mainnet before any real use: the
 deployment plus 37 transactions, about 11.7 million gas in all, which is about
 0.0001 ETH at the Base base fee of 10 December 2026, before the small L1 data
 fee.

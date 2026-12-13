@@ -59,9 +59,9 @@ contract DisclosureFindingsTest {
             PnRDAOv2.PunishmentSeverity.REMOVAL, bytes32(0));
     }
 
-    // F1. A4 as written ("the colluding set stays below the quorum") is not
-    // enough: 4 colluders in a 10-member DAO (quorum 5) pass a removal with
-    // disclosure when one honest member votes against.
+    // F1. A group smaller than the quorum can still decide a vote when fewer
+    // members vote against it: 4 colluders in a 10-member DAO (quorum 5) pass a
+    // removal with disclosure when only one vote, the target's, is cast against.
     function test_F1_MinorityPassesWhenAnHonestNoCompletesTheQuorum() public {
         fresh(10);
         proposeRevealAs(0, 9);

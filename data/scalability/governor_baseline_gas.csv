@@ -1,12 +1,12 @@
 system,operation,state,tx_gas
-PnR DAO,join,first member,326140
-PnR DAO,verify identity,member 10,52621
-PnR DAO,join,member 10,291940
-PnR DAO,propose,first proposal,190475
-PnR DAO,vote,first vote for,80582
-PnR DAO,vote,later vote for,63482
-PnR DAO,vote,first vote against,80560
-PnR DAO,execute,passed (reputation penalty),54728
+P2N-DAO,join,first member,326140
+P2N-DAO,verify identity,member 10,52621
+P2N-DAO,join,member 10,291940
+P2N-DAO,propose,first proposal,190475
+P2N-DAO,vote,first vote for,80582
+P2N-DAO,vote,later vote for,63482
+P2N-DAO,vote,first vote against,80560
+P2N-DAO,execute,passed (reputation penalty),54728
 OZ Governor,join (mint),first member,145761
 OZ Governor,join (self-delegate),first member,95711
 OZ Governor,join (mint),member 10,114298
