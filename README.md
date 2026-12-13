@@ -18,8 +18,9 @@ measured results and the figures, and a Foundry harness for gas measurements.
 
 **Names.** The model was called "PnR DAO" in earlier versions. The contract on
 Base carries the name it was deployed under, `PnRDAOv2`. The deployed sources are
-kept exactly as they were verified, so the earlier name remains in them, in the
-tag of the identity commitments and in the name of this repository.
+kept exactly as they were verified, so the earlier name remains in them and in
+the tag of the identity commitments. This repository was called `PnR_DAO` until
+December 2026, and links to the old address lead here.
 
 ## Deployment (Base Mainnet, chain ID 8453)
 
@@ -142,7 +143,7 @@ For the code and data in this repository:
   title        = {{P2N-DAO}: contracts, data and analysis},
   author       = {Bayan, Talgar and Banach, Richard},
   year         = {2026},
-  howpublished = {\url{https://github.com/tbayan/PnR_DAO}}
+  howpublished = {\url{https://github.com/tbayan/P2N-DAO}}
 }
 ```
 
