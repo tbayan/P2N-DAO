@@ -1,6 +1,6 @@
 operation,n,gas_min,gas_median,gas_max,paid_usd_min,paid_usd_max,paid_usd_mean,typical_usd_median
-castVote,4,69757,78285,86857,nan,nan,nan,nan
-execute,1,83657,83657,83657,nan,nan,nan,nan
-delegate,4,95699,95711,95711,nan,nan,nan,nan
-propose,1,100415,100415,100415,nan,nan,nan,nan
-safeMint,4,114286,114298,143261,nan,nan,nan,nan
+castVote,4,69757,78285,86857,0.0006,0.0008,0.0007,0.0007
+execute,1,83657,83657,83657,0.0008,0.0008,0.0008,0.0007
+delegate,4,95699,95711,95711,0.0008,0.0008,0.0008,0.0009
+propose,1,100415,100415,100415,0.0009,0.0009,0.0009,0.0009
+safeMint,4,114286,114298,143261,0.0010,0.0013,0.0011,0.0010

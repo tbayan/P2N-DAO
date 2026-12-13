@@ -1,2 +1,7 @@
 operation,n,gas_median,min_usd,median_usd,max_usd
-all transactions,0,0,,0.0000,
+castVote,4,78285,0.0067,0.0071,0.0083
+execute,1,83657,0.0064,0.0064,0.0064
+delegate,4,95711,0.0082,0.0086,0.0090
+propose,1,100415,0.0086,0.0086,0.0086
+safeMint,4,114298,0.0098,0.0107,0.0135
+all transactions,14,1366231,,0.1234,
