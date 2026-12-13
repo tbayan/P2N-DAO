@@ -26,6 +26,7 @@ ROW = {"attest": "Verify an identity", "joinDAO": "Join the DAO", "createDeal": 
 
 
 def by_row(name):
+    """Gas values (in thousands) of one run, grouped by the row they belong to."""
     out = {}
     for r in read_csv(DATA / "base_live" / name):
         out.setdefault(ROW[r["operation"]], []).append(int(r["gas_used"]) / 1000)

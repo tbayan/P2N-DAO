@@ -23,6 +23,7 @@ X = {k: v[0] for k, v in LINES.items()}
 
 
 def text(x, y, s, size=8.7, **kw):
+    """Centred text at (x, y)."""
     ax.text(x, y, s, ha=kw.pop("ha", "center"), va="center", fontsize=size, zorder=5, **kw)
 
 
@@ -52,6 +53,7 @@ def message(a, b, y, lines, step=None, off_chain=False):
 
 
 def phase(y, s):
+    """A dotted line across the chart with the name of the phase that starts there."""
     ax.plot([0.4, W - 0.4], [y, y], color=BLACK, lw=0.5, ls=(0, (1, 2)), zorder=1)
     text(0.6, y - 3.0, s, 9, ha="left", fontweight="bold", bbox=dict(fc="white", ec="none", pad=0.6))
 

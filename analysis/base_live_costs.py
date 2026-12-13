@@ -29,7 +29,8 @@ import statistics as st
 from common import (BASE_GAS_PRICE_ORACLE, DATA, ROOT, load_daily_prices, unsigned_eip1559,
                     read_csv, rpc, utc, write_csv)
 
-SELECTORS = {
+SELECTORS = {   # first four bytes of the calldata -> function
+    # the prototype
     "0xf4df269d": "simulateDKYC", "0xd91dd4ae": "joinDAO", "0xbf6a5021": "createProposal",
     "0x38e75765": "vote", "0x0d61b519": "executeProposal", "0x478030f4": "createPrivateDeal",
     "0x377a3f12": "completeDeal", "0x1da10f6a": "initiateDealDispute",
@@ -47,6 +48,7 @@ GET_L1_FEE = "0x49948e0e"  # getL1Fee(bytes)
 
 
 def abi_bytes_call(selector, payload):
+    """Calldata of a function that takes a single argument of type bytes."""
     n = len(payload)
     padded = payload + b"\x00" * ((32 - n % 32) % 32)
     return selector + (32).to_bytes(32, "big").hex() + n.to_bytes(32, "big").hex() + padded.hex()
@@ -72,6 +74,7 @@ def hashes(run):
 
 
 def main(run="v2"):
+    """Read every transaction of one run from the chain, price it and write the three tables."""
     eth = load_daily_prices()
     rows = []
     for h, label in hashes(run):

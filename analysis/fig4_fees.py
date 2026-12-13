@@ -30,6 +30,7 @@ usd = [eth[s["sample_utc"][:10]] for s in samples]
 
 
 def on_base(op):
+    """Fee of one operation on Base in USD, at every sample."""
     return [(gas[op] * (float(s["base_fee_median_gwei"]) + float(s["tip_median_gwei"])) * 1e-9
              + int(s[f"l1fee_wei_{op}"]) / 1e18) * p for s, p in zip(samples, usd)]
 

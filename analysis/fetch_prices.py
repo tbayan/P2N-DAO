@@ -18,6 +18,7 @@ API = "https://api.exchange.coinbase.com/products/{pair}/candles?granularity=864
 
 
 def candles(pair, start, end):
+    """Daily candles of a pair from start to end, requested 290 days at a time."""
     rows, cur = {}, start
     while cur < end:
         stop = min(cur + timedelta(days=290), end)

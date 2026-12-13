@@ -68,6 +68,7 @@ def representative_txs():
 
 
 def sample_times():
+    """One moment per day of every period, at a time of day drawn from the period's seed."""
     for t, last, seed in PERIODS:
         rnd = random.Random(seed)
         while t <= last:
@@ -76,6 +77,7 @@ def sample_times():
 
 
 def main():
+    """Sample the days that are missing from the file, save it, and write the summary."""
     rep = representative_txs()
     ops = sorted(rep)
     done = {r["sample_utc"]: r for r in read_csv(SAMPLES)} if SAMPLES.exists() else {}
@@ -113,6 +115,7 @@ def main():
 
 
 def pct(xs, q):
+    """Quantile q (0 to 1) of xs, with linear interpolation."""
     xs = sorted(xs)
     k = (len(xs) - 1) * q
     lo, hi = int(k), min(int(k) + 1, len(xs) - 1)
@@ -120,6 +123,7 @@ def pct(xs, q):
 
 
 def summarise(rows, rep=None):
+    """Price every operation at every sample and write one row per operation."""
     eth = load_daily_prices()
     live = read_csv(LIVE)
     if rep is None:

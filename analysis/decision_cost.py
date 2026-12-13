@@ -26,6 +26,7 @@ SIZES = [100, 1_000, 10_000]
 
 
 def harness_gas():
+    """Gas of a proposal, a first vote, a later vote and an execution, from the harness."""
     g = {}
     for r in read_csv(DATA / "scalability" / "governor_baseline_gas.csv"):
         if r["system"] == "P2N-DAO":
@@ -50,11 +51,13 @@ def harness_agreement():
 
 
 def decision_gas(n, g):
+    """Gas and number of transactions of one complete decision in a DAO of n members."""
     votes = n // 2
     return g["propose"] + g["vote_first"] + (votes - 1) * g["vote_later"] + g["execute"], votes + 2
 
 
 def main():
+    """Price one decision at each DAO size, on the day of the run and over the fee samples."""
     g = harness_gas()
     eth = load_daily_prices()
     live = read_csv(LIVE)

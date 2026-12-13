@@ -71,15 +71,18 @@ def base_block_at(ts):
 
 
 def utc(ts):
+    """Unix time, in seconds, as a datetime in UTC."""
     return datetime.fromtimestamp(int(ts), tz=timezone.utc)
 
 
 def read_csv(path):
+    """All rows of a CSV file as dictionaries."""
     with open(path, newline="", encoding="utf-8-sig") as f:
         return list(csv.DictReader(f))
 
 
 def write_csv(path, rows, fields=None):
+    """Write dictionaries to a CSV file, creating its folder if needed; returns the path."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = fields or list(rows[0].keys())
@@ -99,12 +102,14 @@ def load_daily_prices():
 
 # ---------------------------------------------------------------- RLP
 def _rlp_bytes(b):
+    """RLP encoding of a byte string."""
     if len(b) == 1 and b[0] < 0x80:
         return b
     return _rlp_len(len(b), 0x80) + b
 
 
 def _rlp_len(n, offset):
+    """RLP prefix for a payload of n bytes (offset 0x80 for strings, 0xc0 for lists)."""
     if n < 56:
         return bytes([offset + n])
     nb = n.to_bytes((n.bit_length() + 7) // 8, "big")
@@ -112,6 +117,7 @@ def _rlp_len(n, offset):
 
 
 def rlp(item):
+    """Recursive-length prefix encoding of nested lists, integers and byte strings."""
     if isinstance(item, list):
         body = b"".join(rlp(x) for x in item)
         return _rlp_len(len(body), 0xc0) + body
@@ -121,6 +127,7 @@ def rlp(item):
 
 
 def _h(x):
+    """Integer from a hexadecimal string or a number."""
     return int(x, 16) if isinstance(x, str) else int(x)
 
 

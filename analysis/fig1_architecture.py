@@ -23,10 +23,12 @@ mid = lambda r: (r[0] + r[1]) / 2
 
 
 def text(x, y, s, size=9, **kw):
+    """Centred text at (x, y)."""
     ax.text(x, y, s, ha=kw.pop("ha", "center"), va="center", fontsize=size, zorder=5, **kw)
 
 
 def box(x, y, title, lines=(), step=0.158, fill="white"):
+    """A box with a bold title and lines of text; x and y are (low, high) pairs."""
     (x0, x1), (y0, y1) = x, y
     ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fc=fill, ec=BLACK, lw=0.9, zorder=2))
     top = (y0 + y1) / 2 + step * len(lines) / 2
@@ -44,6 +46,7 @@ def arrow(*pts, colour=BLACK, ls="-"):
 
 
 def number(x, y, n):
+    """A step of the disclosure protocol, as in Figure 2."""
     text(x, y, f"({n})", 9, color=VERMILLION)
 
 
